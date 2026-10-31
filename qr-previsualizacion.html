@@ -13,10 +13,11 @@
     .eyebrow{margin:0;color:var(--gold);font-size:9px;font-weight:700;letter-spacing:.28em}.title{margin:14px 0 8px;font-family:Georgia,serif;font-size:39px;font-weight:400;letter-spacing:-.055em}.title em{color:var(--gold);font-weight:400}.intro{max-width:270px;margin:0 auto 23px;color:#b7afa2;font-size:13px;line-height:1.65}
     .qr-frame{position:relative;width:230px;height:230px;margin:0 auto 20px;padding:13px;border:1px solid #b98c5152;border-radius:15px;background:#faf8f2;box-shadow:0 0 36px #ce91421c}
     .qr{display:block;width:100%;height:100%;image-rendering:pixelated}.logo-cutout{position:absolute;top:50%;left:50%;width:57px;height:57px;display:grid;place-items:center;transform:translate(-50%,-50%);border:4px solid #faf8f2;border-radius:14px;background:#ffdf00;box-shadow:0 1px 8px #0003}.logo-cutout img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
+    .qr-actions{display:flex;justify-content:center;gap:9px;margin:17px 0 2px}.qr-action{min-height:40px;padding:0 15px;border:1px solid #d6aa656b;border-radius:999px;background:linear-gradient(135deg,#d7aa66,#a8743d);color:#17130f;font-size:11px;font-weight:700;cursor:pointer;transition:transform 180ms ease-out,filter 180ms ease-out,box-shadow 180ms ease-out}.qr-action:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 7px 18px #0005}.qr-action-secondary{border-color:#a4784966;background:#211b15;color:#e8d7bb}.qr-action:disabled{opacity:.55;cursor:wait;transform:none}.download-status{min-height:14px;margin:10px 0 0;color:#c9b99d;font-size:10px}.download-status:empty{display:none}
     .scan{margin:0;color:#f1e8d8;font-size:13px;font-weight:700;letter-spacing:.08em}.scan-mark{display:inline-grid;width:24px;height:24px;margin-right:7px;place-items:center;border:1px solid #d6aa6566;border-radius:50%;color:var(--gold);vertical-align:middle}.divider{height:1px;margin:22px 0 14px;background:linear-gradient(90deg,transparent,#b28a57aa,transparent)}.note{margin:0;color:#8f887d;font-size:10px;line-height:1.65}.demo{display:inline-block;margin-top:13px;padding:6px 10px;border:1px solid #c6884245;border-radius:99px;color:#e0b36d;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
     @media(max-width:420px){body{padding:16px}.table-card{padding:29px 22px 23px}.title{font-size:35px}.qr-frame{width:214px;height:214px}}
     @media(prefers-reduced-motion:no-preference){.table-card{animation:rise .65s cubic-bezier(.2,.7,.2,1) both}@keyframes rise{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}}
-    @media print{body{min-height:auto;padding:0;background:#fff}.table-card{box-shadow:none;break-inside:avoid}}
+    @media print{body{min-height:auto;padding:0;background:#fff}.table-card{box-shadow:none;break-inside:avoid}.qr-actions,.download-status,.demo{display:none!important}}
   </style>
 </head>
 <body>
@@ -25,10 +26,15 @@
     <h1 class="title" id="title">La <em>Joya</em></h1>
     <p class="intro">Elige algo rico. Escanea y descubre nuestra carta.</p>
     <div class="qr-frame" aria-label="Código QR de demostración con el logo de La Joya al centro">
-      <img class="qr" id="table-qr" src="https://api.qrserver.com/v1/create-qr-code/?size=420x420&amp;format=svg&amp;qzone=2&amp;ecc=H&amp;color=17130f&amp;bgcolor=FAF8F2&amp;data=https%3A%2F%2Fla-joya-chincha.vercel.app%2F%23carta" alt="Código QR para abrir la carta de La Joya" />
+      <img class="qr" id="table-qr" src="https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&amp;format=png&amp;qzone=4&amp;ecc=H&amp;color=17130f&amp;bgcolor=FAF8F2&amp;data=https%3A%2F%2Fla-joya-pink.vercel.app%2F%23carta" alt="Código QR para abrir la carta de La Joya" />
       <span class="logo-cutout"><img src="assets/logo-la-joya.png" alt="" /></span>
     </div>
     <p class="scan"><span class="scan-mark" aria-hidden="true">⌗</span>ESCANEA PARA VER LA CARTA</p>
+    <div class="qr-actions" aria-label="Acciones para el código QR">
+      <button class="qr-action" id="download-qr" type="button">Descargar QR ↓</button>
+      <button class="qr-action qr-action-secondary" id="print-qr" type="button">Imprimir</button>
+    </div>
+    <p class="download-status" id="download-status" role="status" aria-live="polite"></p>
     <div class="divider"></div>
     <p class="note">Escanea para abrir la carta digital desde cualquier celular con internet.</p>
     <span class="demo">Carta digital · La Joya</span>
@@ -38,8 +44,53 @@
       ? 'https://la-joya-pink.vercel.app/#carta'
       : new URL('/#carta', window.location.href).href;
     const qr = document.querySelector('#table-qr');
-    qr.src = `https://api.qrserver.com/v1/create-qr-code/?size=420x420&format=svg&qzone=2&ecc=H&color=17130f&bgcolor=FAF8F2&data=${encodeURIComponent(menuUrl)}`;
+    const logo = document.querySelector('.logo-cutout img');
+    const downloadButton = document.querySelector('#download-qr');
+    const status = document.querySelector('#download-status');
+    qr.crossOrigin = 'anonymous';
+    qr.src = `https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&format=png&qzone=4&ecc=H&color=17130f&bgcolor=FAF8F2&data=${encodeURIComponent(menuUrl)}`;
     qr.alt = `Código QR para abrir la carta digital: ${menuUrl}`;
+    const imageReady = (image) => image.complete && image.naturalWidth
+      ? Promise.resolve(image)
+      : new Promise((resolve, reject) => { image.onload = () => resolve(image); image.onerror = reject; });
+    downloadButton.addEventListener('click', async () => {
+      downloadButton.disabled = true;
+      status.textContent = 'Preparando tu QR…';
+      try {
+        await Promise.all([imageReady(qr), imageReady(logo)]);
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1000;
+        const context = canvas.getContext('2d');
+        context.fillStyle = '#faf8f2';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.imageSmoothingEnabled = false;
+        context.drawImage(qr, 0, 0, canvas.width, canvas.height);
+        const badgeSize = 225;
+        const inset = 9;
+        const center = canvas.width / 2;
+        context.imageSmoothingEnabled = true;
+        context.fillStyle = '#faf8f2';
+        context.beginPath();
+        context.roundRect(center - badgeSize / 2, center - badgeSize / 2, badgeSize, badgeSize, 38);
+        context.fill();
+        context.save();
+        context.beginPath();
+        context.arc(center, center, (badgeSize - inset * 2) / 2, 0, Math.PI * 2);
+        context.clip();
+        context.drawImage(logo, center - (badgeSize - inset * 2) / 2, center - (badgeSize - inset * 2) / 2, badgeSize - inset * 2, badgeSize - inset * 2);
+        context.restore();
+        const link = document.createElement('a');
+        link.download = 'qr-la-joya-carta.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        status.textContent = 'QR descargado en PNG con el logo incluido.';
+      } catch {
+        status.textContent = 'No se pudo preparar el QR. Comprueba tu conexión e inténtalo de nuevo.';
+      } finally {
+        downloadButton.disabled = false;
+      }
+    });
+    document.querySelector('#print-qr').addEventListener('click', () => window.print());
   </script>
 </body>
 </html>
