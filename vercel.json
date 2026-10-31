@@ -1,0 +1,7 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/carta", "destination": "/#carta", "permanent": true }
+  ]
+}
