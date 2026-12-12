@@ -1,478 +1,1138 @@
-const navigation = document.querySelector('.navigation');
+/* ==========================================================================
+   La Joya — Interactive Visual Menu, Dish Detail Modal, Embers & Motion
+   ========================================================================== */
 
-const pageLoader = document.querySelector('#page-loader');
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let loaderAlreadyShown = false;
-try {
-  loaderAlreadyShown = sessionStorage.getItem('la-joya-loader-seen') === 'yes';
-} catch {
-  loaderAlreadyShown = false;
-}
+const WHATSAPP_NUMBER = '51973765212';
 
-if (loaderAlreadyShown) {
-  pageLoader.hidden = true;
-} else {
-  document.body.classList.add('is-loading');
-  document.querySelectorAll('header, main, footer').forEach((region) => { region.inert = true; });
-  const pageLoaded = new Promise((resolve) => {
-    if (document.readyState === 'complete') resolve();
-    else window.addEventListener('load', resolve, { once: true });
-  });
-  const minimumDisplay = new Promise((resolve) => window.setTimeout(resolve, reducedMotion ? 280 : 2600));
-  const maximumDisplay = new Promise((resolve) => window.setTimeout(resolve, reducedMotion ? 720 : 4200));
+const CATEGORY_META = {
+  cilindro: {
+    kicker: 'EL CLÁSICO DE LA CASA',
+    title: 'Al cilindro',
+    copy: 'Cocción lenta a pura brasa con papas salteadas, nabo encurtido y crema de ají.'
+  },
+  criollos: {
+    kicker: 'RECETAS PARA COMPARTIR',
+    title: 'Platos criollos',
+    copy: 'Tradición chinchana hecha con tiempo: carapulcra, sopa seca, arroz con pato y ronda criolla.'
+  },
+  guarniciones: {
+    kicker: 'PARA COMPARTIR EN LA MESA',
+    title: 'Guarniciones',
+    copy: 'Acompañamientos recién preparados para complementar tu plato al cilindro o criollo.'
+  },
+  bebidas: {
+    kicker: 'REFRESCOS DE LA CASA',
+    title: 'Bebidas',
+    copy: 'Chicha morada, maracuyá natural, gaseosas bien heladas, café e infusiones.'
+  },
+  licores: {
+    kicker: 'BODEGA & BRINDIS',
+    title: 'Licores',
+    copy: 'Vinos seleccionados de la región y cervezas artesanales para celebrar en la mesa.'
+  },
+  todos: {
+    kicker: 'CARTA COMPLETA · 31 OPCIONES',
+    title: 'Toda nuestra carta',
+    copy: 'Explora todas las categorías de La Joya en un solo lugar.'
+  }
+};
 
-  Promise.race([Promise.all([pageLoaded, minimumDisplay]), maximumDisplay]).then(() => {
-    try { sessionStorage.setItem('la-joya-loader-seen', 'yes'); } catch { /* Session storage may be unavailable for local files. */ }
-    pageLoader.classList.add('is-leaving');
-    document.body.classList.remove('is-loading');
-    document.querySelectorAll('header, main, footer').forEach((region) => { region.inert = false; });
-    window.setTimeout(() => { pageLoader.hidden = true; }, 240);
-  });
-}
+const MENU_ITEMS = [
+  /* ---------- AL CILINDRO ---------- */
+  {
+    id: 'chancho-cilindro',
+    category: 'cilindro',
+    name: 'Chancho al cilindro',
+    featured: true,
+    badge: 'Favorito',
+    description: 'Al fuego lento, servido con papas salteadas y sus acompañamientos.',
+    image: 'assets/plato-chancho-cilindro.jpg',
+    optionLabel: 'Elige el tamaño',
+    defaultOption: 1,
+    options: [
+      {
+        label: 'Personal',
+        shortLabel: 'Personal',
+        price: 38,
+        includes: ['¼ de chancho al cilindro', 'Papas salteadas', 'Nabo encurtido', 'Crema de ají']
+      },
+      {
+        label: 'Familiar · 1 kg',
+        shortLabel: 'Familiar',
+        price: 150,
+        includes: ['1 kg de chancho al cilindro', 'Papas salteadas', 'Nabo encurtido', '1 L de chicha morada']
+      }
+    ],
+    extras: ['Yuca', 'Ensalada', 'Camote']
+  },
+  {
+    id: 'pollo-cilindro',
+    category: 'cilindro',
+    name: 'Pollo al cilindro',
+    featured: true,
+    badge: 'Para compartir',
+    description: 'Jugoso pollo ahumado al cilindro. Elige porción personal o entero para la mesa.',
+    image: 'assets/plato-pollo-cilindro.jpg',
+    optionLabel: 'Elige el tamaño',
+    defaultOption: 1,
+    options: [
+      {
+        label: 'Personal · ¼',
+        shortLabel: 'Personal',
+        price: 24,
+        includes: ['¼ de pollo al cilindro', 'Papas salteadas', 'Nabo encurtido', 'Crema de ají']
+      },
+      {
+        label: 'Familiar · entero',
+        shortLabel: 'Familiar',
+        price: 96,
+        includes: ['Pollo entero al cilindro', 'Papas salteadas', 'Nabo encurtido', '1 L de chicha morada']
+      }
+    ],
+    extras: ['Yuca', 'Ensalada', 'Camote']
+  },
+  {
+    id: 'mixto-cilindro',
+    category: 'cilindro',
+    name: 'Mixto al cilindro',
+    price: 43,
+    description: 'Lo mejor de ambos cortes a la brasa en una sola tabla para disfrutar.',
+    includes: ['¼ de pollo', '⅛ de chancho', 'Papas salteadas', 'Nabo encurtido', 'Crema de ají'],
+    image: 'assets/plato-mixto-cilindro.jpg'
+  },
+  {
+    id: 'mixto-pollo-caja-china',
+    category: 'cilindro',
+    name: 'Mixto pollo al cilindro con caja china',
+    price: 45,
+    description: 'Pollo ahumado al cilindro combinado con chancho crocante a la caja china.',
+    includes: ['¼ de pollo', '⅛ de chancho caja china', 'Papas salteadas', 'Nabo o zarza criolla', 'Crema de ají'],
+    image: 'assets/plato-mixto-cilindro.jpg'
+  },
+  {
+    id: 'mixto-chancho',
+    category: 'cilindro',
+    name: 'Mixto de chancho',
+    price: 48,
+    description: 'Doble experiencia porcina: ahumado al cilindro y crocante a la caja china.',
+    includes: ['160 g chancho al cilindro', '160 g chancho caja china', 'Papas salteadas', 'Nabo encurtido', 'Crema de ají'],
+    image: 'assets/plato-chancho-cilindro.jpg'
+  },
+  {
+    id: 'chancho-caja-china',
+    category: 'cilindro',
+    name: 'Chancho a la caja china',
+    tag: 'Personal',
+    badge: 'Crocante',
+    price: 38,
+    description: 'Corte tierno con piel dorada y ultra crocante al estilo tradicional.',
+    includes: ['¼ de chancho caja china', 'Papas salteadas', 'Choclo tierno', 'Zarza criolla'],
+    image: 'assets/plato-caja-china.jpg'
+  },
+  {
+    id: 'pollo-plancha',
+    category: 'cilindro',
+    name: 'Pollo a la plancha',
+    price: 32,
+    description: 'Pechuga jugosa a la plancha, una alternativa ligera y sabrosa.',
+    includes: ['Papas fritas o sancochadas', 'Ensalada fresca'],
+    image: 'assets/pollo-plancha.jpg'
+  },
+  {
+    id: 'arroz-chaufa-chancho',
+    category: 'cilindro',
+    name: 'Arroz chaufa con chancho al cilindro',
+    badge: 'Wok & Brasa',
+    price: 22,
+    description: 'Arroz salteado al wok coronado con trozos jugosos de chancho al cilindro.',
+    includes: ['Arroz chaufa al wok', 'Trozos de chancho al cilindro', 'Crema de ají'],
+    image: 'assets/plato-chaufa-cilindro.jpg'
+  },
 
-document.querySelector('#year').textContent = new Date().getFullYear();
+  /* ---------- PLATOS CRIOLLOS ---------- */
+  {
+    id: 'ronda-criolla',
+    category: 'criollos',
+    name: 'Ronda criolla',
+    featured: true,
+    badge: 'Especial',
+    price: 48,
+    description: 'El festín chinchano más completo de la casa, ideal para probar de todo.',
+    includes: ['Carapulcra con sopa seca', 'Arroz verde', 'Papa a la huancaína', 'Chancho a la caja china'],
+    image: 'assets/plato-ronda-criolla.jpg'
+  },
+  {
+    id: 'mixto-criollo',
+    category: 'criollos',
+    name: 'Mixto criollo',
+    featured: true,
+    badge: 'Clásico',
+    price: 45,
+    description: 'Combinación tradicional chinchana servida generosamente.',
+    includes: ['Arroz verde', 'Sopa seca', 'Carapulcra', 'Chancho a la caja china'],
+    image: 'assets/comida-chinchana.jpg'
+  },
+  {
+    id: 'carapulcra-sopa-seca',
+    category: 'criollos',
+    name: 'Carapulcra con sopa seca',
+    badge: 'Chincha',
+    description: 'El emblemático manchapecho chinchano. Escoge cómo disfrutarlo.',
+    image: 'assets/plato-carapulcra-sopa.jpg',
+    optionLabel: 'Elige tu opción',
+    defaultOption: 2,
+    options: [
+      { label: 'Porción sola', shortLabel: 'Sola', price: 22, includes: ['Carapulcra chinchana', 'Sopa seca con albahaca'] },
+      { label: 'Con presa de pollo', shortLabel: '+ Pollo', price: 28, includes: ['Carapulcra chinchana', 'Sopa seca', 'Presa de pollo'] },
+      { label: 'Con presa de chancho', shortLabel: '+ Chancho', price: 32, includes: ['Carapulcra chinchana', 'Sopa seca', 'Chancho crocante'] }
+    ]
+  },
+  {
+    id: 'arroz-con-pato',
+    category: 'criollos',
+    name: 'Arroz con pato',
+    price: 45,
+    description: 'Arroz verde aromático al culantro con pato tierno, al estilo de la casa.',
+    includes: ['Arroz verde norteño', 'Presa de pato', 'Zarza criolla'],
+    image: 'assets/plato-arroz-pato.jpg'
+  },
+  {
+    id: 'frejoles-con-seco',
+    category: 'criollos',
+    name: 'Frejoles con seco',
+    price: 32,
+    description: 'Cremoso guiso de frejoles canario acompañado de seco casero y arroz blanco.',
+    includes: ['Frejoles canario', 'Seco casero', 'Arroz blanco'],
+    image: 'assets/plato-frejoles-seco.jpg'
+  },
+  {
+    id: 'carapulcra',
+    category: 'criollos',
+    name: 'Carapulcra',
+    description: 'Receta tradicional chinchana a fuego lento. Elige porción sola o con presa.',
+    image: 'assets/guiso.jpg',
+    optionLabel: 'Elige tu opción',
+    defaultOption: 0,
+    options: [
+      { label: 'Porción sola', shortLabel: 'Sola', price: 17, includes: ['Porción de carapulcra chinchana'] },
+      { label: 'Con pollo', shortLabel: '+ Pollo', price: 22, includes: ['Carapulcra chinchana', 'Presa de pollo'] },
+      { label: 'Con chancho', shortLabel: '+ Chancho', price: 27, includes: ['Carapulcra chinchana', 'Presa de chancho'] }
+    ]
+  },
+  {
+    id: 'sopa-seca',
+    category: 'criollos',
+    name: 'Sopa seca',
+    description: 'Aromática sopa seca de la casa con achiote y albahaca. Elige sola o con presa.',
+    image: 'assets/pasta-guiso.jpg',
+    optionLabel: 'Elige tu opción',
+    defaultOption: 0,
+    options: [
+      { label: 'Porción sola', shortLabel: 'Sola', price: 12, includes: ['Porción de sopa seca'] },
+      { label: 'Con pollo', shortLabel: '+ Pollo', price: 20, includes: ['Sopa seca', 'Presa de pollo'] },
+      { label: 'Con chancho', shortLabel: '+ Chancho', price: 27, includes: ['Sopa seca', 'Presa de chancho'] }
+    ]
+  },
 
-const revealTargets = [
-  '.topbar .brand', '.navigation > *', '.hero-copy', '.hero-visual', '.hero-note',
-  '.section-kicker', '.intro h2', '.intro-text p', '.feature-image', '.feature-copy > *',
-  '.home-map-heading > *', '.home-map-frame', '.offerings-heading > *', '.menu-intro',
-  '.menu-tab', '.menu-panel-heading', '.menu-dish[data-dish]', '.menu-subsection', '.menu-footnote',
-  '.moments-heading > *', '.gallery-item', '.catering-inner > *', '.catering-stamp',
-  '.faq-layout > *', '.faq-item', '.visit-grid > *', '.detail-row', '.contact-action',
-  '.map-card', '.map-note', '.footer > *', '.footer-social a'
+  /* ---------- GUARNICIONES ---------- */
+  {
+    id: 'porcion-arroz',
+    category: 'guarniciones',
+    name: 'Porción de arroz',
+    price: 5,
+    description: 'Arroz blanco graneado recién hecho.',
+    image: 'assets/arroz-guarnicion.jpg'
+  },
+  {
+    id: 'porcion-papas',
+    category: 'guarniciones',
+    name: 'Porción de papas salteadas',
+    price: 12,
+    description: 'Papas doradas y sazonadas al estilo de la casa.',
+    image: 'assets/papas.jpg'
+  },
+  {
+    id: 'porcion-yucas-ocopa',
+    category: 'guarniciones',
+    name: 'Porción de yucas fritas con ocopa',
+    price: 12,
+    description: 'Yucas crocantes servidas con cremosa salsa de ocopa.',
+    image: 'assets/yuca-ocopa.jpg'
+  },
+  {
+    id: 'porcion-tequenos',
+    category: 'guarniciones',
+    name: 'Porción de tequeños con queso',
+    price: 20,
+    description: 'Crujientes tequeños rellenos de queso para picar al centro de la mesa.',
+    image: 'assets/tequenos.jpg'
+  },
+
+  /* ---------- BEBIDAS ---------- */
+  {
+    id: 'chicha-morada',
+    category: 'bebidas',
+    name: 'Chicha morada',
+    badge: 'De la casa',
+    description: 'Refresco tradicional de maíz morado, canela, clavo y limón.',
+    image: 'assets/chicha-morada.jpg',
+    optionLabel: 'Presentación',
+    defaultOption: 0,
+    options: [
+      { label: 'Precio de carta', shortLabel: 'Carta', price: 15 },
+      { label: 'Vaso', shortLabel: 'Vaso', price: null, consult: true },
+      { label: 'Jarra 1 L', shortLabel: 'Jarra 1 L', price: null, consult: true }
+    ]
+  },
+  {
+    id: 'maracuya',
+    category: 'bebidas',
+    name: 'Maracuyá',
+    badge: 'Natural',
+    description: 'Refresco natural de maracuyá bien frío.',
+    image: 'assets/jugo-maracuya-referencia.png',
+    optionLabel: 'Presentación',
+    defaultOption: 0,
+    options: [
+      { label: 'Precio de carta', shortLabel: 'Carta', price: 15 },
+      { label: 'Vaso', shortLabel: 'Vaso', price: null, consult: true },
+      { label: 'Jarra 1 L', shortLabel: 'Jarra 1 L', price: null, consult: true }
+    ]
+  },
+  {
+    id: 'agua-san-mateo',
+    category: 'bebidas',
+    name: 'Agua San Mateo',
+    tag: '½ L',
+    price: 3,
+    description: 'Agua mineral de manantial.',
+    image: 'assets/agua-san-mateo.png'
+  },
+  {
+    id: 'gaseosas',
+    category: 'bebidas',
+    name: 'Gaseosas',
+    description: 'Elige tu marca favorita y el tamaño ideal para tu mesa.',
+    image: 'assets/bebida-inca-kola.jpg',
+    brands: ['Inca Kola', 'Coca-Cola'],
+    brandImages: ['assets/bebida-inca-kola.jpg', 'assets/bebida-coca-cola.jpg'],
+    defaultBrand: 0,
+    optionLabel: 'Tamaño',
+    defaultOption: 0,
+    options: [
+      { label: '500 ml', shortLabel: '500 ml', price: 4 },
+      { label: '1.5 L', shortLabel: '1.5 L', price: 10 },
+      { label: '2.25 L', shortLabel: '2.25 L', price: 13 },
+      { label: '3 L', shortLabel: '3 L', price: 15 }
+    ]
+  },
+  {
+    id: 'infusiones',
+    category: 'bebidas',
+    name: 'Infusiones',
+    price: 3,
+    description: 'Variedad de tés e infusiones calientes.',
+    image: 'assets/bebida-infusiones.jpg'
+  },
+  {
+    id: 'cafe',
+    category: 'bebidas',
+    name: 'Café',
+    price: 5,
+    description: 'Café pasado recién servido.',
+    image: 'assets/cafe.jpg'
+  },
+
+  /* ---------- LICORES ---------- */
+  {
+    id: 'vino-tacama',
+    category: 'licores',
+    name: 'Vino Tacama',
+    price: 40,
+    description: 'Botella de vino peruano Tacama.',
+    image: 'assets/licor-vino-tacama.jpg'
+  },
+  {
+    id: 'vino-tabernero',
+    category: 'licores',
+    name: 'Vino Tabernero',
+    badge: 'Chincha',
+    description: 'Clásico vino de la tierra chinchana. Escoge tu variedad preferida.',
+    image: 'assets/licor-vino-tabernero.jpg',
+    optionLabel: 'Variedad',
+    defaultOption: 0,
+    options: [
+      { label: 'Gran Tinto', shortLabel: 'Gran Tinto', price: 25 },
+      { label: 'Gran Rosé', shortLabel: 'Gran Rosé', price: 25 },
+      { label: 'Borgoña', shortLabel: 'Borgoña', price: 25 }
+    ]
+  },
+  {
+    id: 'vino-montesierpe',
+    category: 'licores',
+    name: 'Vino Montesierpe Malbec',
+    price: 25,
+    description: 'Botella de vino tinto Malbec.',
+    image: 'assets/licor-montesierpe-malbec.jpg'
+  },
+  {
+    id: 'vino-vina-vieja',
+    category: 'licores',
+    name: 'Vino Viña Vieja Chenin Blanco',
+    price: 25,
+    description: 'Botella de vino blanco Chenin.',
+    image: 'assets/licor-vina-vieja-blanco.jpg'
+  },
+  {
+    id: 'vino-vittoria',
+    category: 'licores',
+    name: 'Vino Vittoria',
+    description: 'Reserva seleccionada. Elige tu cepa.',
+    image: 'assets/licor-vino-vittoria.jpg',
+    optionLabel: 'Variedad',
+    defaultOption: 0,
+    options: [
+      { label: 'Cabernet Sauvignon', shortLabel: 'Cabernet Sauvignon', price: 40 },
+      { label: 'Malbec', shortLabel: 'Malbec', price: 40 },
+      { label: 'Blend Semi Seco', shortLabel: 'Blend Semi Seco', price: 40 }
+    ]
+  },
+  {
+    id: 'cerveza-negra-trigo',
+    category: 'licores',
+    name: 'Cerveza Negra y Trigo',
+    tag: '310 ml',
+    price: 8,
+    description: 'Cerveza bien helada en presentación de 310 ml.',
+    image: 'assets/licor-cerveza-negra-trigo.jpg'
+  }
 ];
 
-document.querySelectorAll(revealTargets.join(',')).forEach((element, index) => {
-  element.classList.add('reveal');
-  if (element.matches('.intro-text p, .detail-row, .feature-copy > *, .catering-inner > *, .menu-dish[data-dish], .contact-action, .faq-item, .footer-social a')) {
-    element.style.setProperty('--reveal-delay', `${Math.min(index % 4, 3) * 35}ms`);
+/* ==========================================================================
+   Application State
+   ========================================================================== */
+const state = {
+  activeCategory: 'cilindro',
+  searchQuery: '',
+  selections: {},
+  modalDishId: null
+};
+
+const getSelection = (item) => {
+  if (!state.selections[item.id]) {
+    state.selections[item.id] = {
+      optionIndex: item.defaultOption ?? 0,
+      brandIndex: item.defaultBrand ?? 0,
+      extras: new Set()
+    };
+  }
+  return state.selections[item.id];
+};
+
+const resolveItemConfig = (item) => {
+  const sel = getSelection(item);
+  const opt = item.options ? item.options[sel.optionIndex] : null;
+  const brand = item.brands ? item.brands[sel.brandIndex] : null;
+  const extras = [...sel.extras];
+
+  const price = opt ? opt.price : item.price;
+  const consult = Boolean(opt?.consult);
+  const priceText = consult ? 'Consultar' : `S/ ${price}`;
+
+  const displayTitle = brand ? `${item.name} · ${brand}` : item.name;
+  const metaParts = [];
+  if (opt) metaParts.push(opt.label);
+  if (extras.length) metaParts.push(`Extras: ${extras.join(', ')} (consultar precio)`);
+
+  const includes = opt?.includes || item.includes || [];
+
+  const whatsappText = (() => {
+    const parts = [`Hola La Joya, quiero pedir ${displayTitle}`];
+    if (opt) parts.push(`(${opt.label})`);
+    if (extras.length) parts.push(`con extras: ${extras.join(', ')} (consultar precio)`);
+    parts.push(consult ? 'y consultar el precio' : `— ${priceText}`);
+    return parts.join(' ');
+  })();
+
+  const key = `${item.id}|${brand || ''}|${opt ? opt.label : ''}|${extras.slice().sort().join(',')}`;
+  const image = (item.brandImages && item.brandImages[sel.brandIndex]) || item.image;
+
+  return {
+    key,
+    displayTitle,
+    meta: metaParts.join(' · '),
+    includes,
+    image,
+    price,
+    consult,
+    priceText,
+    extras,
+    whatsappUrl: `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(whatsappText)}`
+  };
+};
+
+/* ==========================================================================
+   DOM References
+   ========================================================================== */
+const menuGrid = document.getElementById('menu-grid');
+const menuEmpty = document.getElementById('menu-empty');
+const emptyQuery = document.getElementById('empty-query');
+const searchInput = document.getElementById('menu-search');
+const searchClear = document.getElementById('search-clear');
+const resetSearchBtn = document.getElementById('reset-search-btn');
+const categoryPillsWrap = document.getElementById('category-pills');
+const catPillIndicator = document.getElementById('cat-pill-indicator');
+const catPills = [...document.querySelectorAll('.cat-pill')];
+const bannerKicker = document.getElementById('banner-kicker');
+const bannerTitle = document.getElementById('banner-title');
+const bannerCopy = document.getElementById('banner-copy');
+
+// Dish Detail Modal
+const dishModal = document.getElementById('dish-modal');
+const dmClose = document.getElementById('dm-close');
+const dmImg = document.getElementById('dm-img');
+const dmCatPill = document.getElementById('dm-cat-pill');
+const dmEyebrow = document.getElementById('dm-eyebrow');
+const dmTitle = document.getElementById('dm-title');
+const dmPrice = document.getElementById('dm-price');
+const dmDesc = document.getElementById('dm-desc');
+const dmIncludes = document.getElementById('dm-includes');
+const dmIncludesList = document.getElementById('dm-includes-list');
+const dmControls = document.getElementById('dm-controls');
+const dmWaBtn = document.getElementById('dm-wa-btn');
+const dmPrev = document.getElementById('dm-prev');
+const dmNext = document.getElementById('dm-next');
+
+// Lightbox
+const lightbox = document.getElementById('lightbox');
+const lightboxImg = document.getElementById('lightbox-img');
+const lightboxCaption = document.getElementById('lightbox-caption');
+const lightboxClose = document.getElementById('lightbox-close');
+
+/* ==========================================================================
+   1. Ultra-Light Sprite Ember Canvas (Hero — 60fps friendly, pauses offscreen)
+   ========================================================================== */
+const initEmbers = () => {
+  const canvas = document.getElementById('ember-canvas');
+  if (!canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const ctx = canvas.getContext('2d', { alpha: true });
+  let width = 0;
+  let height = 0;
+  let embers = [];
+  let inView = true;
+  let rafId = null;
+  let lastFrame = 0;
+
+  // Pre-render two tiny 24x24 glow sprites once (avoids per-frame gradient allocation)
+  const makeSprite = (inner, mid) => {
+    const off = document.createElement('canvas');
+    off.width = off.height = 24;
+    const octx = off.getContext('2d');
+    const g = octx.createRadialGradient(12, 12, 0, 12, 12, 12);
+    g.addColorStop(0, inner);
+    g.addColorStop(0.45, mid);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    octx.fillStyle = g;
+    octx.fillRect(0, 0, 24, 24);
+    return off;
+  };
+  const sprites = [
+    makeSprite('rgba(255, 224, 148, 0.95)', 'rgba(226, 167, 76, 0.42)'),
+    makeSprite('rgba(255, 176, 118, 0.92)', 'rgba(212, 77, 40, 0.42)')
+  ];
+
+  const spawnEmber = (randomY = false) => ({
+    x: Math.random() * width,
+    y: randomY ? Math.random() * height : height + Math.random() * 24,
+    size: 8 + Math.random() * 14,
+    vy: 0.4 + Math.random() * 0.7,
+    vx: (Math.random() - 0.5) * 0.3,
+    phase: Math.random() * Math.PI * 2,
+    alpha: 0.35 + Math.random() * 0.5,
+    sprite: sprites[Math.random() > 0.35 ? 0 : 1]
+  });
+
+  const resize = () => {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    width = canvas.width = Math.max(Math.round(rect.width), 320);
+    height = canvas.height = Math.max(Math.round(rect.height), 420);
+    const count = Math.min(Math.max(Math.floor(width / 75), 10), 18);
+    embers = Array.from({ length: count }, () => spawnEmber(true));
+  };
+
+  const draw = (time) => {
+    rafId = null;
+    if (!inView || document.hidden) return;
+    rafId = window.requestAnimationFrame(draw);
+
+    // Cap to ~30fps for silky embers at minimal CPU/GPU usage
+    if (time - lastFrame < 32) return;
+    lastFrame = time;
+
+    ctx.clearRect(0, 0, width, height);
+    for (let i = 0; i < embers.length; i += 1) {
+      const e = embers[i];
+      e.y -= e.vy;
+      e.x += e.vx + Math.sin(time * 0.001 + e.phase) * 0.22;
+
+      if (e.y < -20) {
+        embers[i] = spawnEmber(false);
+        continue;
+      }
+
+      const fade = Math.min(1, e.y / 140) * Math.min(1, (height - e.y) / 80);
+      ctx.globalAlpha = Math.max(0, e.alpha * fade);
+      ctx.drawImage(e.sprite, e.x - e.size / 2, e.y - e.size / 2, e.size, e.size);
+    }
+    ctx.globalAlpha = 1;
+  };
+
+  const start = () => {
+    if (!rafId && inView && !document.hidden) rafId = window.requestAnimationFrame(draw);
+  };
+
+  resize();
+  window.addEventListener('resize', resize, { passive: true });
+  document.addEventListener('visibilitychange', start);
+
+  const heroObs = new IntersectionObserver((entries) => {
+    inView = entries[0].isIntersecting;
+    if (inView) start();
+  });
+  heroObs.observe(canvas.parentElement);
+};
+
+/* ==========================================================================
+   2. Hero Interactive Featured Dish Carousel
+   ========================================================================== */
+const HERO_FEATURED_IDS = [
+  { id: 'chancho-cilindro', badge: 'FAVORITO DE LA CASA', meta: 'Personal S/ 38 · Familiar S/ 150' },
+  { id: 'ronda-criolla', badge: 'FESTÍN CHINCHANO', meta: '5 sabores criollos · S/ 48' },
+  { id: 'chancho-caja-china', badge: 'PIEL ULTRA CROCANTE', meta: 'Con choclo y zarza · S/ 38' },
+  { id: 'pollo-cilindro', badge: 'AHUMADO AL CILINDRO', meta: 'Personal S/ 24 · Entero S/ 96' }
+];
+
+const initHeroSpotlight = () => {
+  const card = document.getElementById('hero-spotlight-card');
+  const openBtn = document.getElementById('hs-open-btn');
+  const img = document.getElementById('hs-img');
+  const badge = document.getElementById('hs-badge');
+  const title = document.getElementById('hs-title');
+  const meta = document.getElementById('hs-meta');
+  const dotsWrap = document.getElementById('hs-dots');
+  const progressBar = document.getElementById('hs-progress-bar');
+
+  let currentIndex = 0;
+  let timer = null;
+
+  dotsWrap.innerHTML = HERO_FEATURED_IDS.map(
+    (entry, idx) =>
+      `<button type="button" class="hs-dot${idx === 0 ? ' is-active' : ''}" data-hs-idx="${idx}" aria-label="Mostrar plato destacado ${idx + 1}"></button>`
+  ).join('');
+
+  const showSlide = (idx) => {
+    currentIndex = (idx + HERO_FEATURED_IDS.length) % HERO_FEATURED_IDS.length;
+    const entry = HERO_FEATURED_IDS[currentIndex];
+    const dish = MENU_ITEMS.find((m) => m.id === entry.id);
+    if (!dish) return;
+
+    img.style.opacity = '0.35';
+    window.setTimeout(() => {
+      img.src = dish.image;
+      img.alt = dish.name;
+      img.style.opacity = '1';
+    }, 110);
+
+    badge.textContent = entry.badge;
+    title.textContent = dish.name;
+    meta.textContent = entry.meta;
+
+    dotsWrap.querySelectorAll('.hs-dot').forEach((d, i) => {
+      d.classList.toggle('is-active', i === currentIndex);
+    });
+
+    // Restart progress bar animation cleanly
+    progressBar.style.animation = 'none';
+    void progressBar.offsetWidth;
+    progressBar.style.animation = '';
+  };
+
+  const startAuto = () => {
+    window.clearInterval(timer);
+    timer = window.setInterval(() => showSlide(currentIndex + 1), 4500);
+  };
+
+  dotsWrap.addEventListener('click', (event) => {
+    const dot = event.target.closest('.hs-dot');
+    if (!dot) return;
+    showSlide(Number(dot.dataset.hsIdx));
+    startAuto();
+  });
+
+  openBtn.addEventListener('click', () => {
+    openDishModal(HERO_FEATURED_IDS[currentIndex].id);
+  });
+
+  card.addEventListener('mouseenter', () => window.clearInterval(timer));
+  card.addEventListener('mouseleave', startAuto);
+
+  startAuto();
+};
+
+/* ==========================================================================
+   3. Sliding Category Indicator & Menu Rendering
+   ========================================================================== */
+const moveCategoryIndicator = () => {
+  const active = categoryPillsWrap.querySelector('.cat-pill.is-active');
+  if (!active || !catPillIndicator) return;
+  catPillIndicator.style.width = `${active.offsetWidth}px`;
+  catPillIndicator.style.transform = `translateX(${active.offsetLeft}px)`;
+};
+
+const normalize = (str) =>
+  str
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+const renderOptionControlsHTML = (item) => {
+  const sel = getSelection(item);
+  const brandControls = item.brands
+    ? `
+      <div class="control-group">
+        <span class="control-label">Marca</span>
+        <div class="chip-row" role="group" aria-label="Elige marca de ${item.name}">
+          ${item.brands
+            .map(
+              (b, idx) =>
+                `<button type="button" class="option-chip${sel.brandIndex === idx ? ' is-selected' : ''}" data-action="brand" data-index="${idx}" aria-pressed="${sel.brandIndex === idx}">${b}</button>`
+            )
+            .join('')}
+        </div>
+      </div>`
+    : '';
+
+  const optionControls = item.options
+    ? `
+      <div class="control-group">
+        <span class="control-label">${item.optionLabel || 'Opciones'}</span>
+        <div class="chip-row" role="group" aria-label="${item.optionLabel || 'Opciones'} para ${item.name}">
+          ${item.options
+            .map((opt, idx) => {
+              const priceChip = opt.consult ? 'Consultar' : `S/ ${opt.price}`;
+              return `<button type="button" class="option-chip${sel.optionIndex === idx ? ' is-selected' : ''}" data-action="option" data-index="${idx}" aria-pressed="${sel.optionIndex === idx}">${opt.shortLabel} <b>${priceChip}</b></button>`;
+            })
+            .join('')}
+        </div>
+      </div>`
+    : '';
+
+  const extraControls = item.extras
+    ? `
+      <div class="control-group">
+        <span class="control-label">Para acompañar (consultar precio)</span>
+        <div class="chip-row" role="group" aria-label="Extras opcionales para ${item.name}">
+          ${item.extras
+            .map((ext) => {
+              const active = sel.extras.has(ext);
+              return `<button type="button" class="option-chip is-extra${active ? ' is-selected' : ''}" data-action="extra" data-extra="${ext}" aria-pressed="${active}">+ ${ext}</button>`;
+            })
+            .join('')}
+        </div>
+      </div>`
+    : '';
+
+  return `${brandControls}${optionControls}${extraControls}`;
+};
+
+const buildDishCard = (item, index = 0) => {
+  const cfg = resolveItemConfig(item);
+  const card = document.createElement('article');
+  card.className = `dish-card${item.featured ? ' is-featured' : ''}`;
+  card.dataset.dishId = item.id;
+  card.setAttribute('data-spotlight', '');
+  card.style.setProperty('--card-i', String(Math.min(index, 8)));
+
+  const controlsHTML = renderOptionControlsHTML(item);
+  const includesHTML = cfg.includes.length
+    ? `<div class="dish-includes-pills">${cfg.includes.map((inc) => `<span class="include-pill">${inc}</span>`).join('')}</div>`
+    : '';
+
+  const isDrink = item.category === 'bebidas' || item.category === 'licores';
+  const inspectBadge = isDrink ? 'Ver bebida ↗' : 'Ver plato ↗';
+  const inspectCta = isDrink ? 'Ver detalle' : 'Ver detalle del plato';
+
+  card.innerHTML = `
+    <button type="button" class="dish-photo-btn" data-action="inspect" aria-label="Ver detalle y foto grande de ${cfg.displayTitle}">
+      <img src="${cfg.image}" alt="${cfg.displayTitle}" loading="lazy" decoding="async" />
+      <span class="dish-photo-gradient" aria-hidden="true"></span>
+      <span class="dish-photo-top-bar">
+        ${item.badge ? `<span class="dish-badge">${item.badge}</span>` : ''}
+        <span class="dish-inspect-pill">${inspectBadge}</span>
+      </span>
+      <strong class="dish-price-float${cfg.consult ? ' is-consult' : ''}">${cfg.priceText}</strong>
+    </button>
+
+    <div class="dish-body">
+      <button type="button" class="dish-name-btn" data-action="inspect">
+        <h4 class="dish-name">${cfg.displayTitle}${item.tag ? `<span class="dish-tag">${item.tag}</span>` : ''}</h4>
+      </button>
+      <p class="dish-desc">${item.description}</p>
+      ${includesHTML}
+    </div>
+
+    ${controlsHTML ? `<div class="dish-controls">${controlsHTML}</div>` : ''}
+
+    <div class="dish-card-footer">
+      <button type="button" class="btn-inspect-dish" data-action="inspect">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6"/><path d="M8 11h6"/></svg>
+        <span>${inspectCta}</span>
+      </button>
+      <a class="btn-direct-wa" href="${cfg.whatsappUrl}" target="_blank" rel="noreferrer" aria-label="Consultar o pedir ${cfg.displayTitle} por WhatsApp">
+        <span>WhatsApp</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  `;
+
+  return card;
+};
+
+const refreshSingleCard = (dishId) => {
+  const existing = menuGrid.querySelector(`.dish-card[data-dish-id="${dishId}"]`);
+  const item = MENU_ITEMS.find((entry) => entry.id === dishId);
+  if (!existing || !item) return;
+  const fresh = buildDishCard(item, 0);
+  fresh.style.animation = 'none';
+  existing.replaceWith(fresh);
+};
+
+const renderMenu = () => {
+  const query = normalize(state.searchQuery.trim());
+  const isSearching = query.length > 0;
+
+  const filtered = MENU_ITEMS.filter((item) => {
+    const matchesCat = isSearching || state.activeCategory === 'todos' || item.category === state.activeCategory;
+    if (!matchesCat) return false;
+    if (!isSearching) return true;
+
+    const haystack = normalize(
+      [
+        item.name,
+        item.description,
+        item.tag || '',
+        ...(item.includes || []),
+        ...(item.brands || []),
+        ...(item.options ? item.options.map((o) => `${o.label} ${(o.includes || []).join(' ')}`) : [])
+      ].join(' ')
+    );
+    return haystack.includes(query);
+  });
+
+  if (isSearching) {
+    bannerKicker.textContent = 'RESULTADOS DE BÚSQUEDA';
+    bannerTitle.textContent = `${filtered.length} ${filtered.length === 1 ? 'resultado' : 'resultados'}`;
+    bannerCopy.textContent = `Mostrando coincidencias en toda la carta para "${state.searchQuery.trim()}".`;
+  } else {
+    const meta = CATEGORY_META[state.activeCategory] || CATEGORY_META.cilindro;
+    bannerKicker.textContent = meta.kicker;
+    bannerTitle.textContent = meta.title;
+    bannerCopy.textContent = meta.copy;
+  }
+
+  menuGrid.innerHTML = '';
+
+  if (filtered.length === 0) {
+    menuEmpty.hidden = false;
+    emptyQuery.textContent = state.searchQuery.trim();
+    return;
+  }
+
+  menuEmpty.hidden = true;
+
+  const showDividers = isSearching || state.activeCategory === 'todos';
+  let lastCategory = null;
+  const fragment = document.createDocumentFragment();
+
+  filtered.forEach((item, idx) => {
+    if (showDividers && item.category !== lastCategory) {
+      lastCategory = item.category;
+      const divider = document.createElement('div');
+      divider.className = 'menu-group-divider';
+      divider.innerHTML = `<h4>${CATEGORY_META[item.category].title}</h4>`;
+      fragment.appendChild(divider);
+    }
+    fragment.appendChild(buildDishCard(item, idx));
+  });
+
+  menuGrid.appendChild(fragment);
+};
+
+/* Event delegation for menu cards */
+menuGrid.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-action]');
+  if (!btn) return;
+  const card = btn.closest('.dish-card');
+  if (!card) return;
+  const item = MENU_ITEMS.find((entry) => entry.id === card.dataset.dishId);
+  if (!item) return;
+
+  const action = btn.dataset.action;
+  const sel = getSelection(item);
+
+  if (action === 'option') {
+    sel.optionIndex = Number(btn.dataset.index);
+    refreshSingleCard(item.id);
+  } else if (action === 'brand') {
+    sel.brandIndex = Number(btn.dataset.index);
+    refreshSingleCard(item.id);
+  } else if (action === 'extra') {
+    const ext = btn.dataset.extra;
+    if (sel.extras.has(ext)) sel.extras.delete(ext);
+    else sel.extras.add(ext);
+    refreshSingleCard(item.id);
+  } else if (action === 'inspect') {
+    openDishModal(item.id);
   }
 });
-document.body.classList.add('motion-ready');
 
-const revealObserver = new IntersectionObserver((entries, observer) => {
-  entries.forEach((entry) => {
-    if (!entry.isIntersecting) return;
-    entry.target.classList.add('is-visible');
-    observer.unobserve(entry.target);
-  });
-}, { threshold: 0.14, rootMargin: '0px 0px -36px 0px' });
-
-document.querySelectorAll('.reveal').forEach((element) => revealObserver.observe(element));
-
-const lightbox = document.querySelector('.lightbox');
-const lightboxImage = lightbox.querySelector('img');
-document.querySelectorAll('.gallery-item').forEach((item) => {
-  item.addEventListener('click', () => {
-    lightboxImage.src = item.dataset.image;
-    lightboxImage.alt = item.dataset.alt;
-    lightbox.showModal();
+/* Category Tabs */
+catPills.forEach((pill) => {
+  pill.addEventListener('click', () => {
+    state.activeCategory = pill.dataset.category;
+    if (state.searchQuery) {
+      state.searchQuery = '';
+      searchInput.value = '';
+      searchClear.hidden = true;
+    }
+    catPills.forEach((p) => {
+      const active = p === pill;
+      p.classList.toggle('is-active', active);
+      p.setAttribute('aria-selected', String(active));
+    });
+    moveCategoryIndicator();
+    renderMenu();
   });
 });
-lightbox.querySelector('.lightbox-close').addEventListener('click', () => lightbox.close());
+
+window.addEventListener('resize', moveCategoryIndicator, { passive: true });
+
+/* Search */
+searchInput.addEventListener('input', (event) => {
+  state.searchQuery = event.target.value;
+  searchClear.hidden = state.searchQuery.length === 0;
+  renderMenu();
+});
+
+const clearSearch = () => {
+  state.searchQuery = '';
+  searchInput.value = '';
+  searchClear.hidden = true;
+  renderMenu();
+};
+
+searchClear.addEventListener('click', () => {
+  clearSearch();
+  searchInput.focus();
+});
+
+resetSearchBtn.addEventListener('click', () => {
+  state.activeCategory = 'todos';
+  catPills.forEach((p) => {
+    const active = p.dataset.category === 'todos';
+    p.classList.toggle('is-active', active);
+    p.setAttribute('aria-selected', String(active));
+  });
+  moveCategoryIndicator();
+  clearSearch();
+});
+
+/* ==========================================================================
+   5. Interactive Dish Detail Modal
+   ========================================================================== */
+const renderDishModal = () => {
+  const item = MENU_ITEMS.find((entry) => entry.id === state.modalDishId);
+  if (!item) return;
+
+  const cfg = resolveItemConfig(item);
+  const catMeta = CATEGORY_META[item.category];
+
+  dmImg.src = cfg.image;
+  dmImg.alt = cfg.displayTitle;
+  dmCatPill.textContent = catMeta ? catMeta.title : 'LA CARTA';
+  dmEyebrow.textContent = item.badge ? `${item.badge.toUpperCase()} · LA JOYA` : 'LA CARTA DE LA JOYA';
+  dmTitle.textContent = cfg.displayTitle;
+  dmPrice.textContent = cfg.consult ? 'Consultar' : cfg.priceText;
+  dmDesc.textContent = item.description;
+
+  if (cfg.includes.length) {
+    dmIncludes.hidden = false;
+    dmIncludesList.innerHTML = cfg.includes.map((inc) => `<li>${inc}</li>`).join('');
+  } else {
+    dmIncludes.hidden = true;
+  }
+
+  dmControls.innerHTML = renderOptionControlsHTML(item);
+  dmWaBtn.href = cfg.whatsappUrl;
+  dmWaBtn.querySelector('span').textContent = cfg.consult
+    ? 'Consultar precio por WhatsApp'
+    : `Pedir por WhatsApp · ${cfg.priceText}`;
+};
+
+const openDishModal = (dishId) => {
+  state.modalDishId = dishId;
+  renderDishModal();
+  if (!dishModal.open) dishModal.showModal();
+};
+
+const navigateModal = (delta) => {
+  const idx = MENU_ITEMS.findIndex((m) => m.id === state.modalDishId);
+  if (idx === -1) return;
+  const next = MENU_ITEMS[(idx + delta + MENU_ITEMS.length) % MENU_ITEMS.length];
+  state.modalDishId = next.id;
+  renderDishModal();
+};
+
+dmControls.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-action]');
+  if (!btn) return;
+  const item = MENU_ITEMS.find((entry) => entry.id === state.modalDishId);
+  if (!item) return;
+  const sel = getSelection(item);
+
+  if (btn.dataset.action === 'option') sel.optionIndex = Number(btn.dataset.index);
+  else if (btn.dataset.action === 'brand') sel.brandIndex = Number(btn.dataset.index);
+  else if (btn.dataset.action === 'extra') {
+    const ext = btn.dataset.extra;
+    if (sel.extras.has(ext)) sel.extras.delete(ext);
+    else sel.extras.add(ext);
+  }
+  renderDishModal();
+  refreshSingleCard(item.id);
+});
+
+dmPrev.addEventListener('click', () => navigateModal(-1));
+dmNext.addEventListener('click', () => navigateModal(1));
+dmClose.addEventListener('click', () => dishModal.close());
+dishModal.addEventListener('click', (event) => {
+  if (event.target === dishModal) dishModal.close();
+});
+
+/* ==========================================================================
+   6. Mobile Navigation & Lightbox
+   ========================================================================== */
+const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+const mobileNav = document.getElementById('mobile-nav');
+
+const toggleMobileMenu = (forceOpen) => {
+  const open = typeof forceOpen === 'boolean' ? forceOpen : mobileNav.hidden;
+  mobileNav.hidden = !open;
+  mobileMenuBtn.setAttribute('aria-expanded', String(open));
+  document.body.classList.toggle('menu-open', open);
+};
+
+mobileMenuBtn.addEventListener('click', () => toggleMobileMenu());
+mobileNav.querySelectorAll('a').forEach((link) => {
+  link.addEventListener('click', () => toggleMobileMenu(false));
+});
+
+const openLightbox = (src, alt, caption = '') => {
+  lightboxImg.src = src;
+  lightboxImg.alt = alt;
+  lightboxCaption.textContent = caption;
+  lightboxCaption.hidden = !caption;
+  lightbox.showModal();
+};
+
+document.querySelectorAll('[data-lightbox-src]').forEach((trigger) => {
+  trigger.addEventListener('click', () => {
+    openLightbox(
+      trigger.dataset.lightboxSrc,
+      trigger.dataset.lightboxAlt || '',
+      trigger.dataset.lightboxCaption || ''
+    );
+  });
+});
+
+lightboxClose.addEventListener('click', () => lightbox.close());
 lightbox.addEventListener('click', (event) => {
   if (event.target === lightbox) lightbox.close();
 });
 
-const menuTabs = [...document.querySelectorAll('[data-menu-tab]')];
-const menuPanels = [...document.querySelectorAll('[data-menu-panel]')];
-const activateMenuTab = (tab, moveFocus = false) => {
-  document.querySelector('.menu-tabs')?.style.setProperty('--active-tab-index', menuTabs.indexOf(tab));
-  document.querySelector('#menu-scene-copy').textContent = tab.dataset.copy;
-  const sceneCopy = document.querySelector('#menu-scene-copy');
-  sceneCopy.classList.remove('is-revealing');
-  requestAnimationFrame(() => sceneCopy.classList.add('is-revealing'));
-  document.querySelector('.menu-intro').dataset.scene = tab.dataset.menuTab;
-  document.querySelector('.menu-catalog').dataset.activeCategory = tab.dataset.menuTab;
-  const stage = document.querySelector('#plate-stage');
-  stage.dataset.scene = tab.dataset.menuTab;
-  menuTabs.forEach((item) => {
-    const active = item === tab;
-    item.classList.toggle('is-active', active);
-    item.setAttribute('aria-selected', String(active));
-    item.tabIndex = active ? 0 : -1;
-  });
-  menuPanels.forEach((panel) => {
-    const active = panel.dataset.menuPanel === tab.dataset.menuTab;
-    panel.hidden = !active;
-    panel.classList.toggle('is-active', active);
-  });
-  if (moveFocus) tab.focus();
-};
-menuTabs.forEach((tab, index) => {
-  tab.addEventListener('click', () => activateMenuTab(tab));
-  tab.addEventListener('keydown', (event) => {
-    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? menuTabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : menuTabs.length - 1)) % menuTabs.length;
-    activateMenuTab(menuTabs[nextIndex], true);
-  });
-});
-if (menuTabs[0]) activateMenuTab(menuTabs[0]);
-
-const stagePlate = document.querySelector('#stage-plate');
-const stageFood = document.querySelector('#stage-food');
-const stageDrinkPhoto = document.querySelector('#stage-drink-photo');
-const stageNote = document.querySelector('#stage-note');
-const stageOrder = document.querySelector('#stage-order');
-const photoForName = (dishName) => {
-  const name = dishName.toLowerCase();
-  if (/chicha morada/.test(name)) return 'chicha-morada.jpg';
-  if (/maracuyá|maracuya/.test(name)) return 'jugo-maracuya-referencia.png';
-  if (/san mateo/.test(name)) return 'agua-san-mateo.png';
-  if (/inca kola/.test(name)) return 'gaseosa.jpg';
-  if (/coca-?cola/.test(name)) return 'gaseosa.jpg';
-  if (/vino/.test(name)) return 'vino-servir.jpg';
-  if (/cerveza|trigo/.test(name)) return 'cerveza.jpg';
-  if (/infus/.test(name)) return 'infusion-te.jpg';
-  if (/café|cafe/.test(name)) return 'cafe.jpg';
-  if (/gaseosa/.test(name)) return 'gaseosa.jpg';
-  if (/porción de arroz|arroz blanco/.test(name)) return 'arroz-guarnicion.jpg';
-  if (/yucas/.test(name)) return 'yuca-ocopa.jpg';
-  if (/papas/.test(name)) return 'papas.jpg';
-  if (/tequeños/.test(name)) return 'tequenos.jpg';
-  if (/carapulcra con sopa seca/.test(name)) return 'manchapecho-chincha.jpg';
-  if (/arroz chaufa/.test(name)) return 'arroz-chaufa.jpg';
-  if (/arroz con pato/.test(name)) return 'arroz-pato.jpg';
-  if (/pollo a la plancha/.test(name)) return 'pollo-plancha.jpg';
-  if (/mixto pollo al cilindro/.test(name)) return 'plato-carne.jpg';
-  if (/pollo al cilindro/.test(name)) return 'pollo-parrilla.jpg';
-  if (/chancho a la caja china/.test(name)) return 'costillas.jpg';
-  if (/mixto criollo|ronda criolla/.test(name)) return 'comida-chinchana.jpg';
-  if (/mixto al cilindro|mixto de chancho/.test(name)) return 'plato-carne.jpg';
-  if (/chancho/.test(name)) return 'cerdo-papas.jpg';
-  if (/sopa seca/.test(name)) return 'pasta-guiso.jpg';
-  if (/carapulcra|frejoles|seco/.test(name)) return 'guiso.jpg';
-  if (/pollo/.test(name)) return 'pollo-parrilla.jpg';
-  if (/chancho|caja china/.test(name)) return 'cerdo-papas.jpg';
-  if (/arroz/.test(name)) return 'arroz-chaufa.jpg';
-  return 'plato-carne.jpg';
-};
-const photoForDish = (dish) => photoForName(dish.dataset.dish);
-const drinkDrawing = (name) => {
-  const normalized = name.toLowerCase();
-  if (/chicha morada/.test(normalized)) return '<svg viewBox="0 0 120 90"><path d="M35 19h42l-4 57H39z" fill="#743c72" stroke="#f4dfc1" stroke-width="3"/><path d="M39 33h36M45 25v43M65 25v43" stroke="#fff" stroke-opacity=".45" stroke-width="2"/><path d="M77 28h12v42H74" fill="none" stroke="#e8d8c1" stroke-width="3"/><path d="M35 38c-12 3-14 21-3 24 5 1 8-5 8-11M34 56l-7 12" fill="#45312b" stroke="#f3d39d" stroke-width="3"/><circle cx="91" cy="63" r="13" fill="#8d3158" stroke="#efc583" stroke-width="2"/><path d="M90 50v26m-12-13h26" stroke="#e9ba70" stroke-width="1"/></svg>';
-  if (/maracuyá|maracuya/.test(normalized)) return '<svg viewBox="0 0 120 90"><path d="M39 20h39l-5 55H44z" fill="#df9b38" stroke="#f4e5ca" stroke-width="3"/><path d="M43 34h32M49 25v44M66 25v44" stroke="#fff" stroke-opacity=".48" stroke-width="2"/><path d="M61 17l15-11" stroke="#d6edb0" stroke-width="4" stroke-linecap="round"/><circle cx="91" cy="59" r="17" fill="#8b4826" stroke="#e9bf7b" stroke-width="2"/><circle cx="91" cy="59" r="12" fill="#f3bb4d"/><g fill="#67402d"><circle cx="86" cy="55" r="1.5"/><circle cx="95" cy="55" r="1.5"/><circle cx="90" cy="62" r="1.5"/><circle cx="97" cy="64" r="1.5"/></g></svg>';
-  if (/porción de arroz|arroz blanco/.test(normalized)) return '<svg viewBox="0 0 120 90"><ellipse cx="59" cy="58" rx="37" ry="20" fill="#d5c6a8" stroke="#f0e6d3" stroke-width="3"/><path d="M30 51c4-18 49-26 60-1-8 17-48 19-60 1z" fill="#f2e7d0"/><path d="M40 47l5-7m7 8 4-8m7 9 4-9m8 9 5-7" stroke="#fffdf3" stroke-width="3" stroke-linecap="round"/><path d="M28 61c18 12 53 11 65-1" fill="none" stroke="#9b7148" stroke-width="2"/></svg>';
-  if (/papas/.test(normalized)) return '<svg viewBox="0 0 120 90"><ellipse cx="59" cy="66" rx="40" ry="12" fill="#c2b095"/><g fill="#d79b45" stroke="#f3c777" stroke-width="2"><path d="M33 58l6-27 10 2-5 26z"/><path d="M47 61l2-34 10 1-1 32z"/><path d="M62 60l-4-29 10-2 6 29z"/><path d="M76 60l-4-24 10-3 6 26z"/><path d="M38 30h8m7-3h9m7 2h9m5 3h7" stroke="#f7d892" stroke-linecap="round"/></g></svg>';
-  if (/yucas/.test(normalized)) return '<svg viewBox="0 0 120 90"><ellipse cx="56" cy="65" rx="43" ry="12" fill="#c5b397"/><g fill="#e4d09d" stroke="#ad8750" stroke-width="2"><rect x="29" y="39" width="12" height="31" rx="4" transform="rotate(-20 35 54)"/><rect x="45" y="30" width="12" height="39" rx="4" transform="rotate(7 51 49)"/><rect x="60" y="37" width="12" height="33" rx="4" transform="rotate(-8 66 53)"/><rect x="76" y="34" width="12" height="35" rx="4" transform="rotate(15 82 51)"/></g><circle cx="89" cy="34" r="12" fill="#bd6840" stroke="#efcf9f" stroke-width="2"/><path d="M83 34c4-6 9 6 13 0" fill="none" stroke="#f3d6a4" stroke-width="2"/></svg>';
-  if (/tequeños/.test(normalized)) return '<svg viewBox="0 0 120 90"><ellipse cx="58" cy="65" rx="43" ry="12" fill="#c7b99e"/><g fill="#d59a45" stroke="#f1c67b" stroke-width="2"><rect x="27" y="37" width="52" height="10" rx="5" transform="rotate(-17 53 42)"/><rect x="34" y="51" width="53" height="10" rx="5" transform="rotate(11 60 56)"/><rect x="40" y="29" width="44" height="9" rx="5" transform="rotate(5 62 34)"/></g><circle cx="90" cy="39" r="12" fill="#b56439" stroke="#f0d1a0" stroke-width="2"/><path d="M84 39h12m-6-6v12" stroke="#eac88a" stroke-width="2"/></svg>';
-  if (/vino/.test(normalized)) return '<svg viewBox="0 0 120 90"><path d="M39 12h39v21c0 17-7 26-18 26S42 50 42 33V12z" fill="#723145" stroke="#f0e1cb" stroke-width="3"/><path d="M59 59v18m-14 0h28" stroke="#e8d8c1" stroke-width="3" stroke-linecap="round"/><path d="M44 31h29" stroke="#f1c77d" stroke-opacity=".8" stroke-width="2"/><circle cx="90" cy="62" r="14" fill="#6c313d" stroke="#dfb06b" stroke-width="2"/></svg>';
-  if (/cerveza|trigo/.test(normalized)) return '<svg viewBox="0 0 120 90"><path d="M34 32h47v45H38z" fill="#c17b2f" stroke="#f0dfc4" stroke-width="3"/><path d="M81 42h8c13 0 13 25 0 25h-8" fill="none" stroke="#f0dfc4" stroke-width="4"/><path d="M34 35c5-15 13-9 18-15 7 13 16 3 24 15" fill="#f1e9d9" stroke="#f0dfc4" stroke-width="2"/><path d="M43 42v26m11-26v26m11-26v26" stroke="#ffe8a8" stroke-opacity=".48" stroke-width="2"/></svg>';
-  if (/agua|san mateo/.test(normalized)) return '<svg viewBox="0 0 120 90"><path d="M49 13h20v10l8 8 5 43H39l5-43 8-8z" fill="#91b7c2" fill-opacity=".48" stroke="#e6eee8" stroke-width="3"/><path d="M45 39h36v18H43zm8-28h12v7H53z" fill="#6493a4" stroke="#e6eee8" stroke-width="2"/><path d="M48 45h30M48 50h30" stroke="#d6edf0" stroke-width="2"/></svg>';
-  if (/gaseosa/.test(normalized)) return '<svg viewBox="0 0 120 90"><path d="M44 12h30v8l-4 8 9 8v38H39V36l9-8-4-8z" fill="#8c4e34" stroke="#f0dfc4" stroke-width="3"/><path d="M45 44h30v17H45z" fill="#d5a35b"/><path d="M50 14h18m-20 31h25" stroke="#f5e5c9" stroke-width="3"/><circle cx="92" cy="62" r="14" fill="#d5ac56" stroke="#f1dfba" stroke-width="2"/></svg>';
-  if (/café|cafe|infus/.test(normalized)) return '<svg viewBox="0 0 120 90"><path d="M34 34h47v37H39z" fill="#8d593c" stroke="#ead9bf" stroke-width="3"/><path d="M81 42h8c13 0 13 20 0 20h-8" fill="none" stroke="#ead9bf" stroke-width="4"/><path d="M44 28c-5-7 5-8 0-15m14 15c-5-7 5-8 0-15m14 15c-5-7 5-8 0-15" fill="none" stroke="#f0d7b4" stroke-width="2" stroke-linecap="round"/></svg>';
-  return '<svg viewBox="0 0 120 90"><path d="M40 21h40l-5 54H45z" fill="#c28140" stroke="#eee0c8" stroke-width="3"/><path d="M43 35h34M49 25v44M68 25v44" stroke="#fff" stroke-opacity=".42" stroke-width="2"/><path d="M59 16l15-10" stroke="#b4cf91" stroke-width="4" stroke-linecap="round"/></svg>';
-};
-const updateStage = (dish, variant = '') => {
-  if (!dish || !stagePlate) return;
-  const title = dish.dataset.dish;
-  const price = dish.dataset.price;
-  const priceLabel = dish.dataset.priceLabel || `S/ ${price}`;
-  const suffix = variant ? ` · ${variant}` : '';
-  stagePlate.dataset.art = dish.dataset.art || 'mixto';
-  stagePlate.dataset.size = dish.dataset.size || '';
-  const photo = photoForDish(dish);
-  const stageDrinks = document.querySelector('.stage-drinks');
-  if (stageDrinks && dish.dataset.art === 'drink') {
-    const drinkName = title.toLowerCase();
-    stageDrinks.dataset.drink = /chicha/.test(drinkName) ? 'chicha' : /maracuyá|maracuya/.test(drinkName) ? 'maracuya' : /vino/.test(drinkName) ? 'vino' : /cerveza|trigo/.test(drinkName) ? 'cerveza' : /agua/.test(drinkName) ? 'agua' : /gaseosa/.test(drinkName) ? 'gaseosa' : /café|cafe|infus/.test(drinkName) ? 'infusion' : 'casa';
-  }
-  if (stageDrinkPhoto && dish.dataset.art === 'drink') {
-    const stageDrinkSrc = `assets/${photoForName(title)}`;
-    if (stageDrinkPhoto.getAttribute('src') !== stageDrinkSrc) stageDrinkPhoto.src = stageDrinkSrc;
-    stageDrinkPhoto.alt = `Fotografía referencial de ${title}`;
-  }
-  if (photo) {
-    stageFood.src = `assets/${photo}`;
-    stageFood.alt = `Fotografía referencial de ${title}; no corresponde necesariamente al emplatado de La Joya`;
-  }
-  stageOrder.childNodes[0].textContent = document.querySelector('#plate-stage').dataset.scene === 'bebidas' ? 'Pedir ahora ' : 'Pedir este plato ';
-  const extras = [...dish.querySelectorAll('.extra-option.is-selected')].map((item) => item.dataset.extra);
-  const extraMessage = extras.length ? `, extras: ${extras.join(', ')} (consultar precio)` : '';
-  stageNote.textContent = `${title}${suffix}${extras.length ? ` + ${extras.join(', ')}` : ''} · ${priceLabel}`.toUpperCase();
-  stageOrder.href = `https://wa.me/51973765212?text=${encodeURIComponent(`Hola La Joya, quiero pedir ${title}${suffix}${extraMessage} (${priceLabel})`)}`;
-  stagePlate.classList.remove('is-changing');
-  requestAnimationFrame(() => stagePlate.classList.add('is-changing'));
-};
-
-const activateDish = (dish) => {
-  document.querySelectorAll('.menu-dish[data-dish]').forEach((item) => {
-    const active = item === dish;
-    item.classList.toggle('is-selected', active);
-    item.setAttribute('aria-pressed', String(active));
-  });
-  const selectedVariant = dish.querySelector('.dish-variant.is-selected, .portion-option.is-selected, .beverage-variant.is-selected, .drink-presentation.is-selected');
-  const portion = selectedVariant?.dataset.label || selectedVariant?.dataset.variant || selectedVariant?.dataset.presentation || '';
-  updateStage(dish, portion);
-};
-
-const drinksPanel = document.querySelector('#menu-panel-bebidas');
-document.querySelectorAll('#menu-panel-cilindro .menu-dish:not([data-dish])').forEach((dish) => {
-  const heading = dish.querySelector('.dish-main h4').cloneNode(true);
-  heading.querySelectorAll('.dish-tag').forEach((tag) => tag.remove());
-  const title = heading.textContent.trim();
-  const price = dish.querySelector('.dish-price').textContent.replace(/[^\d]/g, '');
-  dish.dataset.dish = title;
-  dish.dataset.price = price;
-  dish.dataset.priceLabel = `S/ ${price}`;
-  dish.dataset.art = /pollo/i.test(title) ? 'pollo' : /chancho/i.test(title) ? 'chancho' : 'mixto';
-  dish.tabIndex = 0;
-  dish.setAttribute('role', 'button');
-  dish.setAttribute('aria-pressed', 'false');
-  const thumb = document.createElement('span');
-  thumb.className = `dish-thumb thumb-${dish.dataset.art}`;
-  thumb.setAttribute('aria-hidden', 'true');
-  thumb.textContent = '✳';
-  dish.querySelector('.dish-number').after(thumb);
-  const link = document.createElement('a');
-  link.className = 'dish-order';
-  link.target = '_blank';
-  link.rel = 'noreferrer';
-  link.setAttribute('aria-label', `Pedir ${title} por WhatsApp`);
-  link.textContent = '↗';
-  dish.append(link);
-  link.href = `https://wa.me/51973765212?text=${encodeURIComponent(`Hola La Joya, quiero pedir ${title} (S/ ${price})`)}`;
-  link.addEventListener('click', (event) => event.stopPropagation());
-});
-const beverageLists = [...drinksPanel.querySelectorAll('.menu-subsection .menu-dish-list')];
-const beverageIllustration = (name) => `<span class="menu-card-art"><img src="assets/${photoForName(name)}" alt="" loading="lazy" /></span>`;
-const createVariantProduct = (list, originalRows, title, art, options, initialIndex = 0) => {
-  if (!originalRows.length) return;
-  const product = document.createElement('article');
-  product.className = 'menu-dish menu-dish-product';
-  product.dataset.dish = title;
-  product.dataset.art = 'drink';
-  product.dataset.price = String(options[initialIndex].price);
-  product.dataset.priceLabel = `S/ ${options[initialIndex].price}`;
-  product.tabIndex = 0;
-  product.setAttribute('role', 'button');
-  product.setAttribute('aria-pressed', 'false');
-  product.innerHTML = `<span class="dish-number">✧</span>${beverageIllustration(title)}<div class="dish-main"><h4>${title}</h4><div class="beverage-variants" role="group" aria-label="Opciones para ${title}"></div></div><strong class="dish-price">S/ ${options[initialIndex].price}</strong><a class="quick-order" target="_blank" rel="noreferrer" href="#" aria-label="Pedir ${title} por WhatsApp">Pedir ↗</a>`;
-  const controls = product.querySelector('.beverage-variants');
-  options.forEach((option, index) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = `beverage-variant${index === initialIndex ? ' is-selected' : ''}`;
-    button.dataset.price = String(option.price);
-    button.dataset.label = option.label;
-    button.setAttribute('aria-pressed', String(index === initialIndex));
-    button.innerHTML = `${option.label} <b>S/ ${option.price}</b>`;
-    controls.append(button);
-  });
-  if (title === 'Gaseosa') {
-    const brands = document.createElement('div');
-    brands.className = 'soda-brand-selector';
-    brands.setAttribute('role', 'group');
-    brands.setAttribute('aria-label', 'Elige la marca de gaseosa');
-    brands.innerHTML = '<span class="soda-brand-caption">Marca</span><button type="button" class="soda-brand-option is-selected" data-brand="Inca Kola" aria-pressed="true">Inca Kola</button><button type="button" class="soda-brand-option" data-brand="Coca-Cola" aria-pressed="false">Coca-Cola</button>';
-    brands.querySelectorAll('.soda-brand-option').forEach((button) => button.addEventListener('click', () => {
-      brands.querySelectorAll('.soda-brand-option').forEach((item) => {
-        item.classList.toggle('is-selected', item === button);
-        item.setAttribute('aria-pressed', String(item === button));
-      });
-      product.dataset.sodaBrand = button.dataset.brand;
-      product.dataset.dish = `Gaseosa ${button.dataset.brand}`;
-      product.querySelector('.dish-main h4').textContent = `Gaseosas · ${button.dataset.brand}`;
-      const size = product.querySelector('.beverage-variant.is-selected');
-      const price = size?.dataset.price || product.dataset.price;
-      const sizeLabel = size?.dataset.label || '';
-      product.querySelector('.quick-order').href = `https://wa.me/51973765212?text=${encodeURIComponent(`Hola La Joya, quiero pedir ${product.dataset.dish}${sizeLabel ? ` ${sizeLabel}` : ''} (S/ ${price})`)}`;
-      activateDish(product);
-    }));
-    product.querySelector('.dish-main').insertBefore(brands, controls);
-  }
-  originalRows[0].before(product);
-  originalRows.forEach((row) => row.remove());
-};
-
-if (beverageLists[1]) {
-  const sodaRows = [...beverageLists[1].querySelectorAll('.menu-dish')].filter((row) => /^Gaseosa/i.test(row.querySelector('.dish-main h4').textContent.trim()));
-  createVariantProduct(beverageLists[1], sodaRows, 'Gaseosa', 'gaseosa', [
-    { label: '500 ml', price: 4 }, { label: '1.5 L', price: 10 }, { label: '2.25 L', price: 13 }, { label: '3 L', price: 15 },
-  ]);
-}
-if (beverageLists[2]) {
-  const wineRows = [...beverageLists[2].querySelectorAll('.menu-dish')];
-  const taberneroRows = wineRows.filter((row) => /Tabernero/i.test(row.querySelector('.dish-main h4').textContent));
-  createVariantProduct(beverageLists[2], taberneroRows, 'Vino Tabernero', 'wine', [
-    { label: 'Gran Tinto', price: 25 }, { label: 'Gran Rosé', price: 25 }, { label: 'Borgoña', price: 25 },
-  ]);
-  const vittoriaRows = [...beverageLists[2].querySelectorAll('.menu-dish')].filter((row) => /Vittoria/i.test(row.querySelector('.dish-main h4').textContent));
-  createVariantProduct(beverageLists[2], vittoriaRows, 'Vino Vittoria', 'wine', [
-    { label: 'Cabernet Sauvignon', price: 40 }, { label: 'Malbec', price: 40 }, { label: 'Blend Semi Seco', price: 40 },
-  ]);
-}
-
-drinksPanel.querySelectorAll('.menu-dish').forEach((dish, index) => {
-  const name = dish.querySelector('.dish-main h4').textContent.trim();
-  const price = dish.querySelector('.dish-price').textContent.replace(/[^\d]/g, '');
-  dish.dataset.dish = name;
-  dish.dataset.price = price;
-  dish.dataset.priceLabel = `S/ ${price}`;
-  dish.dataset.art = 'drink';
-  dish.tabIndex = 0;
-  dish.setAttribute('role', 'button');
-  dish.setAttribute('aria-pressed', 'false');
-  if (dish.classList.contains('menu-dish-product') && /^Gaseosa$/i.test(name)) {
-    dish.dataset.dish = 'Gaseosa Inca Kola';
-    dish.dataset.sodaBrand = 'Inca Kola';
-    dish.querySelector('.dish-main h4').textContent = 'Gaseosas';
-  }
-  if (!dish.querySelector('.menu-card-art')) {
-    const illustration = document.createElement('span');
-    illustration.className = `menu-card-art menu-card-art-${index % 5}`;
-    illustration.setAttribute('aria-hidden', 'true');
-    illustration.innerHTML = `<img src="assets/${photoForName(name)}" alt="" loading="lazy" />`;
-    dish.prepend(illustration);
-  }
-  const quickOrder = dish.querySelector('.quick-order') || document.createElement('a');
-  quickOrder.className = 'quick-order';
-  quickOrder.href = `https://wa.me/51973765212?text=${encodeURIComponent(`Hola La Joya, quiero pedir ${dish.dataset.dish} (S/ ${price})` )}`;
-  quickOrder.target = '_blank';
-  quickOrder.rel = 'noreferrer';
-  quickOrder.textContent = 'Pedir ↗';
-  quickOrder.addEventListener('click', (event) => event.stopPropagation());
-  dish.append(quickOrder);
-
-  if (/chicha morada|maracuyá/i.test(name)) {
-    const presentations = document.createElement('div');
-    presentations.className = 'drink-presentations';
-    presentations.setAttribute('role', 'group');
-    presentations.setAttribute('aria-label', `Presentación de ${name}`);
-    presentations.innerHTML = '<button type="button" class="drink-presentation is-selected" data-presentation="Precio de carta" data-price-confirm="false">Carta <b>precio publicado</b></button><button type="button" class="drink-presentation" data-presentation="Vaso" data-price-confirm="true">Vaso <b>consultar</b></button><button type="button" class="drink-presentation" data-presentation="Jarra 1 L" data-price-confirm="true">Jarra 1 L <b>consultar</b></button>';
-    dish.querySelector('.dish-main').append(presentations);
-    presentations.querySelectorAll('.drink-presentation').forEach((presentation) => {
-      presentation.addEventListener('click', (event) => {
-        event.stopPropagation();
-        presentations.querySelectorAll('.drink-presentation').forEach((item) => {
-          item.classList.toggle('is-selected', item === presentation);
-          item.setAttribute('aria-pressed', String(item === presentation));
-        });
-        const needsPrice = presentation.dataset.priceConfirm === 'true';
-        const label = presentation.dataset.presentation;
-        dish.dataset.priceLabel = needsPrice ? 'Precio a consultar' : `S/ ${price}`;
-        dish.querySelector('.dish-price').textContent = needsPrice ? 'Consultar' : `S/ ${price}`;
-        quickOrder.href = `https://wa.me/51973765212?text=${encodeURIComponent(`Hola La Joya, quisiera ${label} de ${name}${needsPrice ? ' y consultar el precio' : ` (S/ ${price})`}`)}`;
-        activateDish(dish);
-      });
-    });
+window.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    if (!mobileNav.hidden) toggleMobileMenu(false);
+  } else if (dishModal.open) {
+    if (event.key === 'ArrowRight') navigateModal(1);
+    else if (event.key === 'ArrowLeft') navigateModal(-1);
   }
 });
 
-document.querySelectorAll('.menu-dish[data-dish]').forEach((dish) => {
-  const imagePath = photoForDish(dish);
-  const thumb = dish.querySelector('.dish-thumb');
-  if (imagePath && thumb) {
-    const image = document.createElement('img');
-    image.src = `assets/${imagePath}`;
-    image.alt = '';
-    image.loading = 'lazy';
-    thumb.replaceChildren(image);
-  }
-  dish.querySelectorAll('.portion-option').forEach((item) => {
-    const selected = item.dataset.size === dish.dataset.size;
-    item.classList.toggle('is-selected', selected);
-    item.setAttribute('aria-pressed', String(selected));
-  });
-  dish.addEventListener('click', (event) => {
-    if (event.target.closest('.dish-variant, .portion-option, .extra-option, .drink-presentation, .beverage-variant, .soda-brand-option, .dish-order, .quick-order')) return;
-    activateDish(dish);
-  });
-  dish.addEventListener('keydown', (event) => {
-    if (!['Enter', ' '].includes(event.key) || event.target !== dish) return;
-    event.preventDefault();
-    activateDish(dish);
-  });
-  dish.querySelectorAll('.dish-variant').forEach((variant) => {
-    variant.addEventListener('click', (event) => {
-      event.stopPropagation();
-      dish.querySelectorAll('.dish-variant').forEach((item) => item.classList.toggle('is-selected', item === variant));
-      dish.dataset.price = variant.dataset.price;
-      dish.querySelector('.dish-price').textContent = `S/ ${variant.dataset.price}`;
-      const orderLink = dish.querySelector('.dish-order');
-      orderLink.href = `https://wa.me/51973765212?text=${encodeURIComponent(`Hola La Joya, quiero pedir ${dish.dataset.dish} ${variant.dataset.variant} (S/ ${variant.dataset.price})`)}`;
-      orderLink.setAttribute('aria-label', `Pedir ${dish.dataset.dish} ${variant.dataset.variant} por WhatsApp`);
-      activateDish(dish);
-    });
-  });
-  dish.querySelectorAll('.beverage-variant').forEach((variant) => {
-    variant.addEventListener('click', (event) => {
-      event.stopPropagation();
-      dish.querySelectorAll('.beverage-variant').forEach((item) => {
-        item.classList.toggle('is-selected', item === variant);
-        item.setAttribute('aria-pressed', String(item === variant));
-      });
-      dish.dataset.price = variant.dataset.price;
-      dish.dataset.priceLabel = `S/ ${variant.dataset.price}`;
-      dish.querySelector('.dish-price').textContent = `S/ ${variant.dataset.price}`;
-      const orderLink = dish.querySelector('.quick-order');
-      orderLink.href = `https://wa.me/51973765212?text=${encodeURIComponent(`Hola La Joya, quiero pedir ${dish.dataset.dish} ${variant.dataset.label} (S/ ${variant.dataset.price})`)}`;
-      activateDish(dish);
-    });
-  });
-  dish.querySelectorAll('.portion-option').forEach((portion) => {
-    portion.addEventListener('click', (event) => {
-      event.stopPropagation();
-      dish.querySelectorAll('.portion-option').forEach((item) => {
-        item.classList.toggle('is-selected', item === portion);
-        item.setAttribute('aria-pressed', String(item === portion));
-      });
-      dish.dataset.price = portion.dataset.price;
-      dish.dataset.size = portion.dataset.size;
-      dish.querySelector('.dish-price').textContent = `S/ ${portion.dataset.price}`;
-      dish.querySelector('.portion-description').textContent = portion.dataset.portion;
-      const extras = [...dish.querySelectorAll('.extra-option.is-selected')].map((item) => item.dataset.extra);
-      const extraMessage = extras.length ? `, extras: ${extras.join(', ')} (consultar precio)` : '';
-      dish.querySelector('.dish-order').href = `https://wa.me/51973765212?text=${encodeURIComponent(`Hola La Joya, quiero pedir ${dish.dataset.dish} ${portion.dataset.label}${extraMessage} (S/ ${portion.dataset.price})`)}`;
-      activateDish(dish);
-    });
-  });
-  dish.querySelectorAll('.extra-option').forEach((extra) => {
-    extra.addEventListener('click', (event) => {
-      event.stopPropagation();
-      extra.classList.toggle('is-selected');
-      const extras = [...dish.querySelectorAll('.extra-option.is-selected')].map((item) => item.dataset.extra);
-      const portion = dish.querySelector('.portion-option.is-selected');
-      const label = portion ? `${portion.dataset.label}${extras.length ? `, extras: ${extras.join(', ')} (consultar precio)` : ''}` : extras.join(', ');
-      dish.querySelector('.dish-order').href = `https://wa.me/51973765212?text=${encodeURIComponent(`Hola La Joya, quiero pedir ${dish.dataset.dish} ${label} (S/ ${dish.dataset.price})`)}`;
-      activateDish(dish);
-    });
-  });
-});
-const firstDish = document.querySelector('#menu-panel-cilindro .menu-dish[data-dish]');
-if (firstDish) activateDish(firstDish);
-menuTabs.forEach((tab) => {
-  tab.addEventListener('click', () => {
-    const selected = document.querySelector(`#menu-panel-${tab.dataset.menuTab} .menu-dish[data-dish]`);
-    if (selected) activateDish(selected);
-  });
-});
+/* ==========================================================================
+   8. Scroll Progress, Sticky Topbar, Active Section & Reveal
+   ========================================================================== */
+const progressBar = document.querySelector('.scroll-progress span');
+const topbar = document.getElementById('topbar');
+let ticking = false;
 
-
-const progress = document.querySelector('.scroll-progress span');
-const topbar = document.querySelector('.topbar');
-let scrollScheduled = false;
-const updateScrollUI = () => {
+const updateScroll = () => {
   const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-  progress.style.transform = `scaleX(${maxScroll > 0 ? window.scrollY / maxScroll : 0})`;
-  topbar.classList.toggle('is-scrolled', window.scrollY > 18);
-  scrollScheduled = false;
+  const ratio = maxScroll > 0 ? Math.min(Math.max(window.scrollY / maxScroll, 0), 1) : 0;
+  progressBar.style.transform = `scaleX(${ratio})`;
+  topbar.classList.toggle('is-scrolled', window.scrollY > 16);
+  ticking = false;
 };
-window.addEventListener('scroll', () => {
-  if (!scrollScheduled) {
-    window.requestAnimationFrame(updateScrollUI);
-    scrollScheduled = true;
-  }
-}, { passive: true });
-updateScrollUI();
 
-const navLinks = [...document.querySelectorAll('.navigation a[href^="#"]')];
-const pageSections = navLinks.map((link) => document.querySelector(link.getAttribute('href'))).filter(Boolean);
-const sectionObserver = new IntersectionObserver((entries) => {
-  entries.forEach((entry) => {
-    if (!entry.isIntersecting) return;
-    navLinks.forEach((link) => link.classList.toggle('is-active', link.hash === `#${entry.target.id}`));
-  });
-}, { rootMargin: '-32% 0px -58% 0px' });
-pageSections.forEach((section) => sectionObserver.observe(section));
+window.addEventListener(
+  'scroll',
+  () => {
+    if (!ticking) {
+      window.requestAnimationFrame(updateScroll);
+      ticking = true;
+    }
+  },
+  { passive: true }
+);
+updateScroll();
+
+const navLinks = [...document.querySelectorAll('.nav-desktop a[href^="#"]')];
+const observedSections = navLinks
+  .map((link) => document.querySelector(link.getAttribute('href')))
+  .filter(Boolean);
+
+const sectionObserver = new IntersectionObserver(
+  (entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      navLinks.forEach((link) => {
+        link.classList.toggle('is-active', link.getAttribute('href') === `#${entry.target.id}`);
+      });
+    });
+  },
+  { rootMargin: '-28% 0px -60% 0px' }
+);
+observedSections.forEach((sec) => sectionObserver.observe(sec));
+
+document.body.classList.add('motion-ready');
+const revealObserver = new IntersectionObserver(
+  (entries, observer) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('is-visible');
+      observer.unobserve(entry.target);
+    });
+  },
+  { threshold: 0.1, rootMargin: '0px 0px -24px 0px' }
+);
+document.querySelectorAll('.reveal').forEach((el) => revealObserver.observe(el));
+
+/* ==========================================================================
+   Initialize Everything
+   ========================================================================== */
+document.getElementById('year').textContent = String(new Date().getFullYear());
+renderMenu();
+initEmbers();
+initHeroSpotlight();
+window.requestAnimationFrame(moveCategoryIndicator);
+window.addEventListener('load', moveCategoryIndicator);
