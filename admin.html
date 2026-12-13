@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0b0907" />
+  <title>Panel de Administración · La Joya</title>
+  <link rel="icon" type="image/png" href="assets/logo-la-joya.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <!-- Auth Gate -->
+  <section class="auth-screen" id="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="brand-ring"><img src="assets/logo-la-joya.png" alt="Logo La Joya" width="52" height="52" /></span>
+        <div>
+          <span class="eyebrow">ACCESO PRIVADO</span>
+          <h1>La <em>Joya</em> · Admin</h1>
+        </div>
+      </div>
+
+      <p class="auth-sub">Inicia sesión para actualizar precios, platos, disponibilidad, fotos, horarios y textos de tu página web en tiempo real.</p>
+
+      <form id="login-form" class="auth-form" autocomplete="on">
+        <div class="field">
+          <label for="login-email">Correo electrónico</label>
+          <input type="email" id="login-email" required placeholder="dueno@lajoya.pe" autocomplete="username" />
+        </div>
+
+        <div class="field">
+          <label for="login-password">Contraseña</label>
+          <div class="password-wrap">
+            <input type="password" id="login-password" required placeholder="••••••••" autocomplete="current-password" />
+            <button type="button" class="toggle-pass" id="toggle-pass" aria-label="Mostrar u ocultar contraseña">Ver</button>
+          </div>
+        </div>
+
+        <p class="auth-error" id="auth-error" role="alert" hidden></p>
+
+        <button type="submit" class="btn btn-gold btn-block" id="login-submit">Ingresar al panel</button>
+      </form>
+
+      <div class="auth-footer">
+        <a href="index.html">← Volver a la página pública</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Authenticated Admin Shell -->
+  <div class="admin-app" id="admin-app" hidden>
+    <header class="admin-topbar">
+      <div class="admin-container topbar-row">
+        <div class="topbar-brand">
+          <span class="brand-ring sm"><img src="assets/logo-la-joya.png" alt="" width="38" height="38" /></span>
+          <div>
+            <strong>La Joya · Panel del Dueño</strong>
+            <small id="admin-user-email">Conectado</small>
+          </div>
+        </div>
+
+        <div class="topbar-btns">
+          <a class="btn btn-ghost btn-sm" href="index.html" target="_blank" rel="noreferrer">Ver web ↗</a>
+          <a class="btn btn-ghost btn-sm" href="qr-previsualizacion.html" target="_blank" rel="noreferrer">QR ↗</a>
+          <button type="button" class="btn btn-danger-soft btn-sm" id="logout-btn">Salir</button>
+        </div>
+      </div>
+
+      <nav class="admin-tabs-wrap" aria-label="Secciones de administración">
+        <div class="admin-container admin-tabs" role="tablist">
+          <button type="button" class="admin-tab is-active" role="tab" aria-selected="true" data-tab="menu">Carta y Precios</button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="business">Negocio y Horarios</button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="sections">Portada y Textos</button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="media">Galería y FAQs</button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="account">Cuenta</button>
+        </div>
+      </nav>
+    </header>
+
+    <main class="admin-container admin-main">
+      <!-- TAB 1: CARTA Y PRECIOS -->
+      <section class="tab-panel" id="panel-menu" data-panel="menu">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">CARTA DIGITAL EN VIVO</span>
+            <h2>Platos, Bebidas y Licores</h2>
+            <p>Activa o marca como <strong>Agotado hoy</strong> con un toque, oculta platos o edita precios y fotos al instante.</p>
+          </div>
+          <button type="button" class="btn btn-gold" id="new-dish-btn">+ Nuevo plato / bebida</button>
+        </div>
+
+        <div class="kpi-strip" id="menu-kpis">
+          <div class="kpi-card"><span class="kpi-label">Total en carta</span><strong id="kpi-total">0</strong></div>
+          <div class="kpi-card"><span class="kpi-label">Disponibles hoy</span><strong id="kpi-available" class="text-sage">0</strong></div>
+          <div class="kpi-card"><span class="kpi-label">Agotados hoy</span><strong id="kpi-soldout" class="text-ember">0</strong></div>
+          <div class="kpi-card"><span class="kpi-label">Ocultos</span><strong id="kpi-hidden" class="text-muted">0</strong></div>
+        </div>
+
+        <div class="menu-filter-bar">
+          <div class="filter-chips" id="admin-cat-chips">
+            <button type="button" class="chip is-active" data-cat="todos">Todos</button>
+            <button type="button" class="chip" data-cat="cilindro">Al cilindro</button>
+            <button type="button" class="chip" data-cat="criollos">Criollos</button>
+            <button type="button" class="chip" data-cat="guarniciones">Guarniciones</button>
+            <button type="button" class="chip" data-cat="bebidas">Bebidas</button>
+            <button type="button" class="chip" data-cat="licores">Licores</button>
+          </div>
+          <input type="search" id="admin-menu-search" class="search-input" placeholder="Buscar plato, bebida o vino..." />
+        </div>
+
+        <div class="dish-admin-list" id="admin-dish-list"></div>
+      </section>
+
+      <!-- TAB 2: NEGOCIO Y HORARIOS -->
+      <section class="tab-panel" id="panel-business" data-panel="business" hidden>
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">DATOS DEL RESTAURANTE</span>
+            <h2>Negocio, Horarios y Contacto</h2>
+            <p>Actualiza teléfonos, WhatsApp, dirección, horarios de atención y redes sociales.</p>
+          </div>
+        </div>
+
+        <form id="business-form" class="settings-form">
+          <div class="form-card">
+            <h3>Identidad y Contacto</h3>
+            <div class="form-grid">
+              <div class="field"><label for="s-restaurant_name">Nombre del restaurante</label><input id="s-restaurant_name" type="text" required /></div>
+              <div class="field"><label for="s-tagline">Subtítulo del logo</label><input id="s-tagline" type="text" required /></div>
+              <div class="field"><label for="s-whatsapp_number">WhatsApp (solo números con código país, ej. 51973765212)</label><input id="s-whatsapp_number" type="text" required /></div>
+              <div class="field"><label for="s-phone_display">Teléfono visible</label><input id="s-phone_display" type="text" required /></div>
+              <div class="field"><label for="s-instagram_handle">Instagram (@usuario)</label><input id="s-instagram_handle" type="text" /></div>
+              <div class="field"><label for="s-instagram_url">Enlace de Instagram</label><input id="s-instagram_url" type="url" /></div>
+              <div class="field"><label for="s-tiktok_handle">TikTok (@usuario)</label><input id="s-tiktok_handle" type="text" /></div>
+              <div class="field"><label for="s-tiktok_url">Enlace de TikTok</label><input id="s-tiktok_url" type="url" /></div>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <h3>Horarios y Ubicación</h3>
+            <div class="form-grid">
+              <div class="field"><label for="s-hours_short">Horario corto (portada)</label><input id="s-hours_short" type="text" required /></div>
+              <div class="field"><label for="s-hours_full">Horario completo (sección contacto)</label><input id="s-hours_full" type="text" required /></div>
+              <div class="field field-full"><label for="s-hours_note">Nota de horarios</label><input id="s-hours_note" type="text" /></div>
+              <div class="field"><label for="s-address_line">Dirección</label><input id="s-address_line" type="text" required /></div>
+              <div class="field"><label for="s-city_line">Ciudad / Distrito</label><input id="s-city_line" type="text" required /></div>
+              <div class="field field-full"><label for="s-maps_url">Enlace para abrir en Google Maps</label><input id="s-maps_url" type="url" /></div>
+              <div class="field field-full"><label for="s-maps_embed_url">Enlace embebido del mapa (iframe)</label><input id="s-maps_embed_url" type="url" /></div>
+              <div class="field field-full"><label for="s-menu_disclaimer">Nota al pie de la carta</label><textarea id="s-menu_disclaimer" rows="2"></textarea></div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-gold">Guardar datos del negocio</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB 3: PORTADA Y TEXTOS -->
+      <section class="tab-panel" id="panel-sections" data-panel="sections" hidden>
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">CONTENIDO PRINCIPAL</span>
+            <h2>Portada, El Fuego, Catering y Cinta</h2>
+            <p>Cambia titulares, descripciones y fotos principales de tu sitio web.</p>
+          </div>
+        </div>
+
+        <form id="sections-form" class="settings-form">
+          <div class="form-card">
+            <h3>Portada (Hero)</h3>
+            <div class="form-grid">
+              <div class="field"><label for="s-hero_title_top">Título principal (línea 1)</label><input id="s-hero_title_top" type="text" required /></div>
+              <div class="field"><label for="s-hero_title_em">Título dorado en cursiva (línea 2)</label><input id="s-hero_title_em" type="text" required /></div>
+              <div class="field field-full"><label for="s-hero_lede">Descripción de portada</label><textarea id="s-hero_lede" rows="3" required></textarea></div>
+              <div class="field field-full">
+                <label>Foto principal del local</label>
+                <div class="image-upload-row">
+                  <img id="preview-hero_image" class="img-preview" src="assets/comedor.jpg" alt="Vista previa portada" />
+                  <div class="upload-controls">
+                    <input id="s-hero_image" type="text" placeholder="assets/comedor.jpg o URL" />
+                    <label class="btn btn-ghost btn-sm upload-btn">
+                      <span>Subir foto nueva</span>
+                      <input type="file" accept="image/*" data-upload-target="s-hero_image" data-preview-target="preview-hero_image" hidden />
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <h3>Sección "El Oficio / El Fuego"</h3>
+            <div class="form-grid">
+              <div class="field"><label for="s-craft_eyebrow">Sobretítulo</label><input id="s-craft_eyebrow" type="text" /></div>
+              <div class="field"><label for="s-craft_title_top">Título línea 1</label><input id="s-craft_title_top" type="text" /></div>
+              <div class="field"><label for="s-craft_title_em">Título cursiva</label><input id="s-craft_title_em" type="text" /></div>
+              <div class="field field-full"><label for="s-craft_lead">Párrafo principal</label><textarea id="s-craft_lead" rows="3"></textarea></div>
+              <div class="field field-full"><label for="s-craft_body">Segundo párrafo</label><textarea id="s-craft_body" rows="2"></textarea></div>
+              <div class="field field-full">
+                <label>Foto del chef / especialidad</label>
+                <div class="image-upload-row">
+                  <img id="preview-craft_image" class="img-preview" src="assets/chef-la-joya.png" alt="Vista previa chef" />
+                  <div class="upload-controls">
+                    <input id="s-craft_image" type="text" />
+                    <label class="btn btn-ghost btn-sm upload-btn">
+                      <span>Subir foto nueva</span>
+                      <input type="file" accept="image/*" data-upload-target="s-craft_image" data-preview-target="preview-craft_image" hidden />
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <h3>Banner de Catering y Cinta Animada</h3>
+            <div class="form-grid">
+              <div class="field"><label for="s-catering_title_top">Catering · Título parte 1</label><input id="s-catering_title_top" type="text" /></div>
+              <div class="field"><label for="s-catering_title_em">Catering · Título cursiva</label><input id="s-catering_title_em" type="text" /></div>
+              <div class="field field-full"><label for="s-catering_desc">Descripción de catering</label><textarea id="s-catering_desc" rows="3"></textarea></div>
+              <div class="field field-full">
+                <label for="s-marquee_items">Frases de la cinta animada (una frase por línea)</label>
+                <textarea id="s-marquee_items" rows="5"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-gold">Guardar portada y textos</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB 4: GALERÍA Y FAQS -->
+      <section class="tab-panel" id="panel-media" data-panel="media" hidden>
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">FOTOS Y PREGUNTAS</span>
+            <h2>Galería y Preguntas Frecuentes</h2>
+            <p>Administra las fotos destacadas del restaurante y las preguntas frecuentes de tus clientes.</p>
+          </div>
+        </div>
+
+        <div class="form-card">
+          <div class="card-head-row">
+            <h3>Galería de fotos</h3>
+            <button type="button" class="btn btn-ghost btn-sm" id="add-gallery-btn">+ Agregar foto</button>
+          </div>
+          <div class="repeater-list" id="gallery-editor-list"></div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-gold" id="save-gallery-btn">Guardar galería</button>
+          </div>
+        </div>
+
+        <div class="form-card">
+          <div class="card-head-row">
+            <h3>Preguntas Frecuentes (FAQ)</h3>
+            <button type="button" class="btn btn-ghost btn-sm" id="add-faq-btn">+ Agregar pregunta</button>
+          </div>
+          <div class="repeater-list" id="faq-editor-list"></div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-gold" id="save-faq-btn">Guardar preguntas frecuentes</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: CUENTA -->
+      <section class="tab-panel" id="panel-account" data-panel="account" hidden>
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">SEGURIDAD</span>
+            <h2>Cuenta del Dueño</h2>
+            <p>Cambia tu contraseña cuando quieras o accede directo al código QR imprimible.</p>
+          </div>
+        </div>
+
+        <div class="form-card">
+          <h3>Cambiar contraseña</h3>
+          <form id="password-form" class="form-grid">
+            <div class="field"><label for="new-pass">Nueva contraseña (mínimo 8 caracteres)</label><input type="password" id="new-pass" minlength="8" required /></div>
+            <div class="field"><label for="confirm-pass">Confirmar contraseña</label><input type="password" id="confirm-pass" minlength="8" required /></div>
+            <div class="field field-full">
+              <button type="submit" class="btn btn-gold">Actualizar contraseña</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="form-card">
+          <h3>Accesos rápidos</h3>
+          <div class="quick-links-row">
+            <a class="btn btn-ghost" href="index.html" target="_blank" rel="noreferrer">Abrir web pública ↗</a>
+            <a class="btn btn-ghost" href="index.html#carta" target="_blank" rel="noreferrer">Abrir vista QR (/#carta) ↗</a>
+            <a class="btn btn-ghost" href="qr-previsualizacion.html" target="_blank" rel="noreferrer">Descargar / imprimir QR ↗</a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Dish Editor Modal -->
+  <dialog class="editor-modal" id="dish-editor-modal" aria-labelledby="editor-modal-title">
+    <form id="dish-editor-form" class="editor-shell">
+      <div class="editor-head">
+        <div>
+          <span class="eyebrow">EDITOR DE CARTA</span>
+          <h3 id="editor-modal-title">Editar plato</h3>
+        </div>
+        <button type="button" class="icon-close" id="editor-close" aria-label="Cerrar editor">×</button>
+      </div>
+
+      <div class="editor-body">
+        <input type="hidden" id="d-mode" value="edit" />
+        <input type="hidden" id="d-id" value="" />
+
+        <div class="image-upload-row">
+          <img id="d-img-preview" class="img-preview lg" src="assets/plato-chancho-cilindro.jpg" alt="Vista previa del plato" />
+          <div class="upload-controls">
+            <label for="d-image">Foto del plato / bebida</label>
+            <input id="d-image" type="text" required placeholder="assets/... o sube una foto" />
+            <label class="btn btn-gold btn-sm upload-btn">
+              <span>Subir foto desde celular / PC</span>
+              <input type="file" accept="image/*" id="d-image-file" hidden />
+            </label>
+            <small class="hint">Se optimiza automáticamente para cargar rápido sin lag.</small>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field"><label for="d-name">Nombre *</label><input id="d-name" type="text" required /></div>
+          <div class="field">
+            <label for="d-category">Categoría *</label>
+            <select id="d-category" required>
+              <option value="cilindro">Al cilindro</option>
+              <option value="criollos">Platos criollos</option>
+              <option value="guarniciones">Guarniciones</option>
+              <option value="bebidas">Bebidas</option>
+              <option value="licores">Licores</option>
+            </select>
+          </div>
+          <div class="field"><label for="d-price">Precio base (S/)</label><input id="d-price" type="number" step="0.5" min="0" placeholder="Ej. 38" /></div>
+          <div class="field"><label for="d-sort_order">Orden en lista</label><input id="d-sort_order" type="number" min="0" value="10" /></div>
+          <div class="field"><label for="d-badge">Etiqueta foto (ej. Favorito, Especial)</label><input id="d-badge" type="text" placeholder="Opcional" /></div>
+          <div class="field"><label for="d-tag">Tag al lado del título (ej. Personal, 310 ml)</label><input id="d-tag" type="text" placeholder="Opcional" /></div>
+          <div class="field field-full"><label for="d-description">Descripción</label><textarea id="d-description" rows="2"></textarea></div>
+          <div class="field field-full">
+            <label for="d-includes">¿Qué incluye este plato? (un ingrediente por línea)</label>
+            <textarea id="d-includes" rows="3" placeholder="Papas salteadas&#10;Nabo encurtido&#10;Crema de ají"></textarea>
+          </div>
+          <div class="field"><label for="d-extras">Extras opcionales (separados por coma)</label><input id="d-extras" type="text" placeholder="Ej. Yuca, Ensalada, Camote" /></div>
+          <div class="field"><label for="d-brands">Marcas (opcional, separadas por coma)</label><input id="d-brands" type="text" placeholder="Ej. Inca Kola, Coca-Cola" /></div>
+        </div>
+
+        <div class="switches-row">
+          <label class="switch-label"><input type="checkbox" id="d-available" checked /> <span>Disponible hoy</span></label>
+          <label class="switch-label"><input type="checkbox" id="d-visible" checked /> <span>Visible en la carta</span></label>
+          <label class="switch-label"><input type="checkbox" id="d-featured" /> <span>Destacar tarjeta</span></label>
+        </div>
+
+        <div class="options-builder">
+          <div class="card-head-row">
+            <div>
+              <strong>Porciones / Variantes (opcional)</strong>
+              <small class="hint">Usa esto si el plato tiene varios tamaños o presas (ej. Personal S/ 38 y Familiar S/ 150).</small>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="add-option-row">+ Agregar opción</button>
+          </div>
+          <div class="field" style="margin-top:10px">
+            <label for="d-option_label">Título del selector (ej. Elige el tamaño / Variedad)</label>
+            <input id="d-option_label" type="text" placeholder="Elige tu opción" />
+          </div>
+          <div id="options-rows" class="options-rows"></div>
+        </div>
+      </div>
+
+      <div class="editor-foot">
+        <button type="button" class="btn btn-danger-soft" id="d-delete-btn">Eliminar plato</button>
+        <div class="editor-foot-right">
+          <button type="button" class="btn btn-ghost" id="editor-cancel">Cancelar</button>
+          <button type="submit" class="btn btn-gold" id="d-save-btn">Guardar cambios</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="admin-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script src="supabase-config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

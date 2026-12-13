@@ -2,7 +2,7 @@
    La Joya — Interactive Visual Menu, Dish Detail Modal, Embers & Motion
    ========================================================================== */
 
-const WHATSAPP_NUMBER = '51973765212';
+let WHATSAPP_NUMBER = '51973765212';
 
 const CATEGORY_META = {
   cilindro: {
@@ -37,7 +37,7 @@ const CATEGORY_META = {
   }
 };
 
-const MENU_ITEMS = [
+let MENU_ITEMS = [
   /* ---------- AL CILINDRO ---------- */
   {
     id: 'chancho-cilindro',
@@ -760,15 +760,22 @@ const buildDishCard = (item, index = 0) => {
     : '';
 
   const isDrink = item.category === 'bebidas' || item.category === 'licores';
+  const isSoldOut = item.available === false;
   const inspectBadge = isDrink ? 'Ver bebida ↗' : 'Ver plato ↗';
   const inspectCta = isDrink ? 'Ver detalle' : 'Ver detalle del plato';
+  if (isSoldOut) card.classList.add('is-sold-out');
+  const badgeHtml = isSoldOut
+    ? `<span class="dish-badge is-sold-out">Agotado hoy</span>`
+    : item.badge
+      ? `<span class="dish-badge">${item.badge}</span>`
+      : '';
 
   card.innerHTML = `
     <button type="button" class="dish-photo-btn" data-action="inspect" aria-label="Ver detalle y foto grande de ${cfg.displayTitle}">
       <img src="${cfg.image}" alt="${cfg.displayTitle}" loading="lazy" decoding="async" />
       <span class="dish-photo-gradient" aria-hidden="true"></span>
       <span class="dish-photo-top-bar">
-        ${item.badge ? `<span class="dish-badge">${item.badge}</span>` : ''}
+        ${badgeHtml}
         <span class="dish-inspect-pill">${inspectBadge}</span>
       </span>
       <strong class="dish-price-float${cfg.consult ? ' is-consult' : ''}">${cfg.priceText}</strong>
@@ -1128,11 +1135,227 @@ const revealObserver = new IntersectionObserver(
 document.querySelectorAll('.reveal').forEach((el) => revealObserver.observe(el));
 
 /* ==========================================================================
+   9. Live Supabase CMS Sync (Lightweight REST fetch, instant fallback)
+   ========================================================================== */
+const escapeHtml = (value) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+const updateCategoryCounts = () => {
+  const counts = { cilindro: 0, criollos: 0, guarniciones: 0, bebidas: 0, licores: 0, todos: MENU_ITEMS.length };
+  MENU_ITEMS.forEach((item) => {
+    if (counts[item.category] !== undefined) counts[item.category] += 1;
+  });
+  catPills.forEach((pill) => {
+    const countEl = pill.querySelector('.cat-count');
+    if (countEl && counts[pill.dataset.category] !== undefined) {
+      countEl.textContent = String(counts[pill.dataset.category]);
+    }
+  });
+  const metricCount = document.getElementById('metric-dish-count');
+  if (metricCount) metricCount.textContent = String(MENU_ITEMS.length);
+  CATEGORY_META.todos.kicker = `CARTA COMPLETA · ${MENU_ITEMS.length} OPCIONES`;
+};
+
+const applySiteSettings = (s) => {
+  if (!s) return;
+  if (s.whatsapp_number) WHATSAPP_NUMBER = String(s.whatsapp_number).replace(/[^\d]/g, '') || WHATSAPP_NUMBER;
+
+  const mapText = {
+    restaurant_name: s.restaurant_name,
+    tagline: s.tagline,
+    address_line: s.address_line,
+    city_line: s.city_line,
+    hours_full: s.hours_full,
+    hours_note: s.hours_note,
+    phone_display: s.phone_display,
+    instagram_handle: s.instagram_handle,
+    tiktok_handle: s.tiktok_handle,
+    hero_status: `${s.city_line ? s.city_line.replace(/,\s*Perú$/i, '') : 'Sunampe, Chincha'} · ${s.hours_short || ''}`,
+    hero_title_top: s.hero_title_top,
+    hero_title_em: s.hero_title_em,
+    hero_lede: s.hero_lede,
+    craft_eyebrow: s.craft_eyebrow,
+    craft_title_top: s.craft_title_top,
+    craft_title_em: s.craft_title_em,
+    craft_lead: s.craft_lead,
+    craft_body: s.craft_body,
+    catering_title_top: s.catering_title_top,
+    catering_title_em: s.catering_title_em,
+    catering_desc: s.catering_desc,
+    menu_disclaimer: s.menu_disclaimer
+  };
+
+  Object.entries(mapText).forEach(([key, val]) => {
+    if (val === undefined || val === null) return;
+    document.querySelectorAll(`[data-cms="${key}"]`).forEach((el) => {
+      el.textContent = val;
+    });
+  });
+
+  if (s.hero_image) {
+    const heroImg = document.getElementById('cms-hero-image');
+    if (heroImg) heroImg.src = s.hero_image;
+  }
+  if (s.craft_image) {
+    const craftImg = document.getElementById('cms-craft-image');
+    if (craftImg) craftImg.src = s.craft_image;
+  }
+
+  // Update dynamic WhatsApp, Phone, Social & Maps links
+  document.querySelectorAll('[data-cms-wa]').forEach((a) => {
+    const msg = a.getAttribute('data-cms-wa');
+    a.href = msg
+      ? `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`
+      : `https://wa.me/${WHATSAPP_NUMBER}`;
+  });
+
+  const phoneLink = document.getElementById('cms-phone-link');
+  if (phoneLink && WHATSAPP_NUMBER) phoneLink.href = `tel:+${WHATSAPP_NUMBER}`;
+
+  if (s.instagram_url) {
+    document.querySelectorAll('[data-cms-instagram]').forEach((a) => { a.href = s.instagram_url; });
+  }
+  if (s.tiktok_url) {
+    document.querySelectorAll('[data-cms-tiktok]').forEach((a) => { a.href = s.tiktok_url; });
+  }
+  if (s.maps_url) {
+    document.querySelectorAll('[data-cms-maps]').forEach((a) => { a.href = s.maps_url; });
+  }
+  if (s.maps_embed_url) {
+    const iframe = document.getElementById('cms-map-iframe');
+    if (iframe && iframe.src !== s.maps_embed_url) iframe.src = s.maps_embed_url;
+  }
+
+  // Marquee items
+  if (Array.isArray(s.marquee_items) && s.marquee_items.length) {
+    const track = document.getElementById('cms-marquee-track');
+    if (track) {
+      const groupHtml = s.marquee_items.map((txt) => `<span>${escapeHtml(txt)}</span><i>✦</i>`).join('');
+      track.innerHTML = `<div class="marquee-group">${groupHtml}</div><div class="marquee-group" aria-hidden="true">${groupHtml}</div>`;
+    }
+  }
+
+  // FAQs
+  if (Array.isArray(s.faqs) && s.faqs.length) {
+    const faqList = document.getElementById('cms-faq-list');
+    if (faqList) {
+      faqList.innerHTML = s.faqs
+        .map(
+          (f, idx) => `
+          <details class="faq-item"${idx === 0 ? ' open' : ''}>
+            <summary>
+              <span>${escapeHtml(f.q)}</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
+            </summary>
+            <div class="faq-body">
+              <p>${escapeHtml(f.a)}</p>
+            </div>
+          </details>`
+        )
+        .join('');
+    }
+  }
+
+  // Gallery
+  if (Array.isArray(s.gallery) && s.gallery.length) {
+    const galleryWrap = document.getElementById('cms-gallery');
+    if (galleryWrap) {
+      galleryWrap.innerHTML = s.gallery
+        .map((g) => {
+          const layoutClass = g.layout === 'wide' ? ' gallery-card-wide' : g.layout === 'tall' ? ' gallery-card-tall' : '';
+          return `
+            <button class="gallery-card${layoutClass}" type="button" data-lightbox-src="${escapeHtml(g.src)}" data-lightbox-alt="${escapeHtml(g.title)}" data-lightbox-caption="${escapeHtml(g.caption || g.title)}">
+              <img src="${escapeHtml(g.src)}" alt="${escapeHtml(g.title)}" loading="lazy" decoding="async" />
+              <span class="gallery-overlay">
+                <span class="gallery-tag">${escapeHtml(g.tag || 'LA JOYA')}</span>
+                <strong>${escapeHtml(g.title)}</strong>
+              </span>
+            </button>`;
+        })
+        .join('');
+      galleryWrap.querySelectorAll('[data-lightbox-src]').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+          openLightbox(
+            trigger.dataset.lightboxSrc,
+            trigger.dataset.lightboxAlt || '',
+            trigger.dataset.lightboxCaption || ''
+          );
+        });
+      });
+    }
+  }
+};
+
+const mapDbRowToMenuItem = (row) => ({
+  id: row.id,
+  category: row.category,
+  name: row.name,
+  description: row.description || '',
+  price: row.price !== null && row.price !== undefined ? Number(row.price) : null,
+  image: row.image || 'assets/plato-chancho-cilindro.jpg',
+  badge: row.badge || null,
+  tag: row.tag || null,
+  featured: Boolean(row.featured),
+  available: row.available !== false,
+  includes: Array.isArray(row.includes) ? row.includes : [],
+  optionLabel: row.option_label || null,
+  defaultOption: Number(row.default_option) || 0,
+  options: Array.isArray(row.options) && row.options.length ? row.options : undefined,
+  brands: Array.isArray(row.brands) && row.brands.length ? row.brands : undefined,
+  brandImages: Array.isArray(row.brand_images) && row.brand_images.length ? row.brand_images : undefined,
+  defaultBrand: Number(row.default_brand) || 0,
+  extras: Array.isArray(row.extras) && row.extras.length ? row.extras : undefined
+});
+
+const syncLiveContentFromSupabase = async () => {
+  const cfg = window.LA_JOYA_SUPABASE;
+  if (!cfg || !cfg.url || !cfg.publishableKey) return;
+
+  const headers = {
+    apikey: cfg.publishableKey,
+    Authorization: `Bearer ${cfg.publishableKey}`,
+    Accept: 'application/json'
+  };
+
+  try {
+    const [settingsRes, menuRes] = await Promise.all([
+      fetch(`${cfg.url}/rest/v1/site_settings?id=eq.main&select=*`, { headers, cache: 'no-store' }),
+      fetch(`${cfg.url}/rest/v1/menu_items?visible=eq.true&order=sort_order.asc,id.asc&select=*`, { headers, cache: 'no-store' })
+    ]);
+
+    if (settingsRes.ok) {
+      const settingsRows = await settingsRes.json();
+      if (Array.isArray(settingsRows) && settingsRows[0]) {
+        applySiteSettings(settingsRows[0]);
+      }
+    }
+
+    if (menuRes.ok) {
+      const menuRows = await menuRes.json();
+      if (Array.isArray(menuRows) && menuRows.length > 0) {
+        MENU_ITEMS = menuRows.map(mapDbRowToMenuItem);
+        updateCategoryCounts();
+        renderMenu();
+        window.requestAnimationFrame(moveCategoryIndicator);
+      }
+    }
+  } catch {
+    // Graceful fallback: embedded defaults remain displayed if offline
+  }
+};
+
+/* ==========================================================================
    Initialize Everything
    ========================================================================== */
 document.getElementById('year').textContent = String(new Date().getFullYear());
+updateCategoryCounts();
 renderMenu();
 initEmbers();
 initHeroSpotlight();
 window.requestAnimationFrame(moveCategoryIndicator);
 window.addEventListener('load', moveCategoryIndicator);
+syncLiveContentFromSupabase();
