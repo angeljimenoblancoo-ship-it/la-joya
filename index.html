@@ -13,6 +13,51 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- Cinematic Split-Curtain Preloader -->
+  <div class="preloader" id="preloader" role="status" aria-live="polite" aria-label="Cargando La Joya">
+    <div class="preloader-curtain curtain-top" aria-hidden="true"></div>
+    <div class="preloader-curtain curtain-bottom" aria-hidden="true"></div>
+    <div class="preloader-seam" aria-hidden="true"></div>
+
+    <div class="preloader-stage">
+      <div class="preloader-emblem">
+        <span class="preloader-glow" aria-hidden="true"></span>
+        <svg class="preloader-ring" viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="preloaderGold" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ffe2a6" />
+              <stop offset="55%" stop-color="#e2a74c" />
+              <stop offset="100%" stop-color="#d44d28" />
+            </linearGradient>
+          </defs>
+          <circle class="ring-track" cx="60" cy="60" r="54" />
+          <circle class="ring-fill" id="preloader-ring-fill" cx="60" cy="60" r="54" />
+        </svg>
+        <img class="preloader-logo" src="assets/logo-la-joya.png" alt="Logo La Joya" width="84" height="84" />
+      </div>
+
+      <p class="preloader-eyebrow">
+        <span class="preloader-spark" aria-hidden="true"></span>
+        <span>SUNAMPE · CHINCHA</span>
+      </p>
+
+      <h2 class="preloader-title">
+        <span class="mask-line"><span>El fuego ya está</span></span>
+        <span class="mask-line"><em>encendido.</em></span>
+      </h2>
+
+      <div class="preloader-meter">
+        <div class="preloader-bar" aria-hidden="true"><span id="preloader-bar-fill"></span></div>
+        <div class="preloader-meta">
+          <span id="preloader-status">Preparando las brasas…</span>
+          <strong id="preloader-percent">00%</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="preloader-foot" aria-hidden="true">LA JOYA <i>✦</i> CARNES AL CILINDRO</div>
+  </div>
+
   <a class="skip-link" href="#carta">Ir directamente a la carta</a>
   <div class="scroll-progress" aria-hidden="true"><span></span></div>
 

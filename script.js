@@ -1349,6 +1349,79 @@ const syncLiveContentFromSupabase = async () => {
 };
 
 /* ==========================================================================
+   0. Cinematic Split-Curtain Preloader (Fast, 60fps, tap-to-skip)
+   ========================================================================== */
+const initPreloader = (readyPromise) => {
+  const preloader = document.getElementById('preloader');
+  if (!preloader) return;
+
+  const ringFill = document.getElementById('preloader-ring-fill');
+  const barFill = document.getElementById('preloader-bar-fill');
+  const pctEl = document.getElementById('preloader-percent');
+  const statusEl = document.getElementById('preloader-status');
+  const circumference = 2 * Math.PI * 54;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  document.body.classList.add('is-preloading');
+
+  let dismissed = false;
+  let progress = 0;
+  const duration = reduced ? 220 : 1250;
+  const startTime = performance.now();
+
+  const renderProgress = (p) => {
+    const clamped = Math.max(0, Math.min(1, p));
+    const pct = Math.round(clamped * 100);
+    if (ringFill) ringFill.style.strokeDashoffset = String(circumference * (1 - clamped));
+    if (barFill) barFill.style.transform = `scaleX(${clamped})`;
+    if (pctEl) pctEl.textContent = `${String(pct).padStart(2, '0')}%`;
+    if (statusEl) {
+      if (pct < 42) statusEl.textContent = 'Preparando las brasas…';
+      else if (pct < 82) statusEl.textContent = 'Sirviendo la carta de hoy…';
+      else statusEl.textContent = '¡Bienvenido a La Joya!';
+    }
+  };
+
+  const finish = () => {
+    if (dismissed) return;
+    dismissed = true;
+    renderProgress(1);
+    preloader.classList.add('is-opening');
+
+    window.setTimeout(() => {
+      preloader.classList.add('is-curtain-open');
+      document.body.classList.remove('is-preloading');
+    }, reduced ? 40 : 170);
+
+    window.setTimeout(() => {
+      preloader.hidden = true;
+    }, reduced ? 120 : 920);
+  };
+
+  const tick = (now) => {
+    if (dismissed) return;
+    const elapsed = now - startTime;
+    const raw = Math.min(elapsed / duration, 1);
+    // Smooth easeOutCubic curve
+    progress = 1 - Math.pow(1 - raw, 3);
+    renderProgress(progress);
+    if (raw < 1) {
+      window.requestAnimationFrame(tick);
+    }
+  };
+
+  window.requestAnimationFrame(tick);
+
+  // Allow instant tap/click skip if someone is in a hurry
+  preloader.addEventListener('click', finish, { once: true });
+
+  const minWait = new Promise((resolve) => window.setTimeout(resolve, duration));
+  const maxWait = new Promise((resolve) => window.setTimeout(resolve, reduced ? 320 : 1750));
+
+  Promise.race([Promise.all([minWait, readyPromise]), maxWait]).then(finish);
+};
+
+/* ==========================================================================
    Initialize Everything
    ========================================================================== */
 document.getElementById('year').textContent = String(new Date().getFullYear());
@@ -1358,4 +1431,5 @@ initEmbers();
 initHeroSpotlight();
 window.requestAnimationFrame(moveCategoryIndicator);
 window.addEventListener('load', moveCategoryIndicator);
-syncLiveContentFromSupabase();
+const initialSyncPromise = syncLiveContentFromSupabase();
+initPreloader(initialSyncPromise);
